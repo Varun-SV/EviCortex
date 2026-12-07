@@ -51,28 +51,12 @@ jobs:
             --no-deps \
             --requirement "$RUNNER_TEMP/build-requirements.txt"
 
-      - name: Verify tag matches package version
+      - name: Verify tag matches package and citation metadata
         id: version
         shell: bash
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          import tomllib
-
-          from packaging.version import Version
-
-          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
-          version = project["version"]
-          tag = os.environ["GITHUB_REF_NAME"]
-          expected = f"v{version}"
-          if tag != expected:
-              raise SystemExit(f"tag {tag!r} does not match package version {expected!r}")
-          prerelease = Version(version).is_prerelease
-          output = Path(os.environ["GITHUB_OUTPUT"])
-          with output.open("a", encoding="utf-8") as stream:
-              print(f"prerelease={'true' if prerelease else 'false'}", file=stream)
-          PY
+        # Checks pyproject.toml, evicortex.__version__ and CITATION.cff agree with the tag,
+        # so the Zenodo record created from this release carries the right version.
+        run: python tools/release.py check --tag "$GITHUB_REF_NAME" --github-output "$GITHUB_OUTPUT"
 
       - name: Build wheel and source distribution
         run: python -m build --no-isolation
@@ -106,11 +90,13 @@ jobs:
           assert payload["expanded"]["id"] in payload["current"]["evidence_ids"]
           assert payload["expanded"]["content"] == "Ada switched to the dark interface theme."
           PY
+          cp CITATION.cff dist/CITATION.cff
           .release-venv/bin/python - <<'PY'
           import hashlib
           from pathlib import Path
 
-          artifacts = sorted((*Path("dist").glob("*.whl"), *Path("dist").glob("*.tar.gz")))
+          dist = Path("dist")
+          artifacts = sorted((*dist.glob("*.whl"), *dist.glob("*.tar.gz"), dist / "CITATION.cff"))
           lines = []
           for artifact in artifacts:
               digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
@@ -125,6 +111,7 @@ jobs:
           path: |
             dist/*.whl
             dist/*.tar.gz
+            dist/CITATION.cff
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 1
@@ -165,6 +152,7 @@ jobs:
             release create "$GITHUB_REF_NAME"
             dist/*.whl
             dist/*.tar.gz
+            dist/CITATION.cff
             dist/SHA256SUMS
             --verify-tag
             --generate-notes

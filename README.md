@@ -119,6 +119,7 @@ with EviCortex.open("memory.db") as memory:
 - [Phase C semantic smoke result](docs/results/prototype-c-semantic-smoke.md)
 - [Phase D protocol: answer-level comparison against other systems](docs/phase-d.md)
 - [Phase D result](docs/results/phase-d.md)
+- [Releasing and Zenodo archiving](docs/releasing.md)
 
 Contributions are welcome within the current research scope. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, report security issues as
@@ -160,6 +161,23 @@ trademark clearance; that remains a separate requirement before a commercial rel
 
 EviCortex stores both occurrence and recording time but does not yet expose a transaction-time
 `known_at` query. It should therefore not be described as fully bitemporal yet.
+
+## Citing EviCortex
+
+If you use EviCortex in your research, please cite it. GitHub's **Cite this repository**
+button (in the sidebar) gives APA and BibTeX entries generated from
+[`CITATION.cff`](CITATION.cff). Each tagged release is archived on Zenodo with a DOI; see
+[Releasing EviCortex](docs/releasing.md) for how releases and archives are produced.
+
+```bibtex
+@software{evicortex,
+  title   = {EviCortex: evidence-preserving temporal memory for LLM applications},
+  author  = {Varun},
+  year    = {2026},
+  version = {0.3.0a0},
+  url     = {https://github.com/Varun-SV/EviCortex}
+}
+```
 
 ## Research anchors
 

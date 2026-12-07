@@ -1,0 +1,29 @@
+# Citation metadata for EviCortex.
+# GitHub shows a "Cite this repository" button from this file, and Zenodo reads it
+# when it archives a GitHub release. Keep `version` and `date-released` in step with
+# pyproject.toml by running `python tools/release.py prepare <version>`.
+cff-version: 1.2.0
+message: "If you use EviCortex in your research, please cite it using the metadata below."
+type: software
+title: "EviCortex: evidence-preserving temporal memory for LLM applications"
+abstract: >-
+  EviCortex is a local-first, standard-library-only Python research kernel for
+  evidence-preserving, temporal memory in long-lived LLM applications. It keeps an
+  append-only, digest-verified evidence ledger with event and ingestion time,
+  rebuildable lexical, semantic, temporal and graph indexes, and returns bounded,
+  citation-bearing memory capsules that can be expanded back to exact source evidence.
+authors:
+  - given-names: Varun
+    alias: Varun-SV
+version: 0.3.0a0
+date-released: "2026-12-07"
+license: MIT
+repository-code: "https://github.com/Varun-SV/EviCortex"
+url: "https://varun-sv.github.io/EviCortex/"
+keywords:
+  - large language models
+  - agent memory
+  - retrieval-augmented generation
+  - temporal memory
+  - information retrieval
+  - SQLite
