@@ -15,7 +15,11 @@ from benchmarks.answer_scoring import (
     proxy_correct,
     token_f1,
 )
-from benchmarks.run_equal_budget import EqualBudgetProtocol, run_equal_budget
+from benchmarks.run_equal_budget import (
+    EqualBudgetProtocol,
+    reader_fingerprint,
+    run_equal_budget,
+)
 from benchmarks.shared_reader import ReaderProtocol
 from tests.test_phase_c_benchmark import _SemanticFixtureEmbedder
 
@@ -57,6 +61,13 @@ class _EchoReader:
         return ReaderProtocol(render=render, count_tokens=lambda text: len(text.split()), generate=generate)
 
 
+_IDENTITY: dict[str, object] = {
+    "model": "echo",
+    "revision": "r1",
+    "decoding": {"strategy": "greedy", "max_new_tokens": 64},
+}
+
+
 def _protocol(**overrides: object) -> EqualBudgetProtocol:
     values: dict[str, object] = {
         "name": "test",
@@ -87,7 +98,14 @@ class EqualBudgetRunnerTests(unittest.TestCase):
         path.write_text(json.dumps(rows), encoding="utf-8")
         return path
 
-    def _run(self, path: Path, protocol: EqualBudgetProtocol, split: str = "dev", **kwargs):
+    def _run(
+        self,
+        path: Path,
+        protocol: EqualBudgetProtocol,
+        split: str = "dev",
+        reader_identity: dict[str, object] | None = None,
+        **kwargs,
+    ):
         reader = _EchoReader()
         embedder = _SemanticFixtureEmbedder()
         report = run_equal_budget(
@@ -97,7 +115,7 @@ class EqualBudgetRunnerTests(unittest.TestCase):
             split=split,
             embedder=embedder,
             reader_for_date=reader.for_date,
-            reader_identity={"model": "echo", "revision": "r1"},
+            reader_identity=reader_identity or _IDENTITY,
             **kwargs,
         )
         return report, reader, embedder
@@ -113,7 +131,9 @@ class EqualBudgetRunnerTests(unittest.TestCase):
         for name in ("evicortex", "hybrid", "no_memory", "oracle"):
             self.assertLessEqual(metrics[name]["prompt_tokens_max"], 40)
         self.assertEqual(metrics["oracle"]["answer_accuracy"], 1.0)
-        self.assertEqual(metrics["oracle"]["supported_answer_accuracy"], 1.0)
+        self.assertEqual(metrics["oracle"]["correct_with_gold_session_rate"], 1.0)
+        self.assertEqual(metrics["oracle"]["correct_with_answer_turn_rate"], 1.0)
+        self.assertEqual(metrics["evicortex"]["turn_annotated_answerable"], 1)
         self.assertEqual(metrics["no_memory"]["answer_accuracy"], 0.0)
         self.assertEqual(metrics["no_memory"]["refusal_recall"], 1.0)
         self.assertEqual(metrics["evicortex"]["answer_accuracy"], 1.0)
@@ -142,14 +162,48 @@ class EqualBudgetRunnerTests(unittest.TestCase):
         path = self._write([_case("q1", "ORBIT-7")])
         with self.assertRaisesRegex(ValueError, "frozen"):
             self._run(path, _protocol(dev_permille=1), split="heldout")
+        dataset_sha = self._run(path, _protocol())[0]["dataset"]["logical_json_sha256"]
         pins = {
-            "dataset_logical_sha256": "f" * 64,
-            "reader_model": "echo",
-            "reader_revision": "r1",
+            "dataset_logical_sha256": dataset_sha,
+            "reader_fingerprint": reader_fingerprint(_IDENTITY),
             "encoder_identity": "tests.semantic-fixture.v1",
         }
+        frozen = _protocol(dev_permille=1, frozen=True, pins=pins)
+        report, _, _ = self._run(path, frozen, split="heldout")
+        self.assertEqual(report["reader_fingerprint"], pins["reader_fingerprint"])
         with self.assertRaisesRegex(ValueError, "dataset_logical_sha256"):
-            self._run(path, _protocol(dev_permille=1, frozen=True, pins=pins), split="heldout")
+            self._run(path, _protocol(dev_permille=1, frozen=True, pins={**pins, "dataset_logical_sha256": "f" * 64}), split="heldout")
+
+    def test_heldout_rejects_same_model_with_changed_generation_cap(self) -> None:
+        path = self._write([_case("q1", "ORBIT-7")])
+        dataset_sha = self._run(path, _protocol())[0]["dataset"]["logical_json_sha256"]
+        frozen = _protocol(
+            dev_permille=1,
+            frozen=True,
+            pins={
+                "dataset_logical_sha256": dataset_sha,
+                "reader_fingerprint": reader_fingerprint(_IDENTITY),
+                "encoder_identity": "tests.semantic-fixture.v1",
+            },
+        )
+        changed = {**_IDENTITY, "decoding": {"strategy": "greedy", "max_new_tokens": 32}}
+        with self.assertRaisesRegex(ValueError, "reader_fingerprint"):
+            self._run(path, frozen, split="heldout", reader_identity=changed)
+        reweighted = {**_IDENTITY, "local_artifact_sha256": "a" * 64}
+        with self.assertRaisesRegex(ValueError, "reader_fingerprint"):
+            self._run(path, frozen, split="heldout", reader_identity=reweighted)
+
+    def test_answer_turn_check_is_stricter_than_session_check(self) -> None:
+        row = _case("q1", "ORBIT-7")
+        # Same gold session, but the annotated turn is a different (second) turn.
+        row["haystack_sessions"][0] = [
+            {"role": "user", "content": "My launch code is ORBIT-7."},
+            {"role": "user", "content": "Weather note: rainy.", "has_answer": True},
+        ]
+        report, _, _ = self._run(self._write([row]), _protocol())
+        evicortex = report["queries"]["evicortex"][0]
+        self.assertTrue(evicortex["correct_with_gold_session"])
+        self.assertFalse(evicortex["correct_with_answer_turn"])
 
     def test_protocol_validation(self) -> None:
         with self.assertRaisesRegex(ValueError, "must pin"):

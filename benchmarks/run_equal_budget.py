@@ -70,6 +70,18 @@ CLAIM_SCOPE = (
 )
 
 
+def reader_fingerprint(identity: Mapping[str, Any]) -> str:
+    """SHA-256 of the reader's full canonical identity.
+
+    Covers everything the reader reports: model, requested and resolved
+    revision, artifact digest, chat and prompt templates, decoding settings,
+    dtype, device and context window. Any change gives a new fingerprint.
+    """
+
+    canonical = json.dumps(dict(identity), sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 @dataclass(frozen=True, slots=True)
 class EqualBudgetProtocol:
     """Every choice that must be frozen before the held-out split is read."""
@@ -115,7 +127,7 @@ class EqualBudgetProtocol:
         if self.frozen:
             missing = [
                 key
-                for key in ("dataset_logical_sha256", "reader_model", "reader_revision", "encoder_identity")
+                for key in ("dataset_logical_sha256", "reader_fingerprint", "encoder_identity")
                 if not self.pins.get(key)
             ]
             if missing:
@@ -163,6 +175,7 @@ class EqualBudgetProtocol:
 class _Passage:
     text: str
     session_id: str
+    unit_id: str
 
 
 def _passage_text(occurred_at: str | None, content: str) -> str:
@@ -170,21 +183,32 @@ def _passage_text(occurred_at: str | None, content: str) -> str:
     return f"[{occurred_at or 'undated'}] {content}"
 
 
-def _oracle_passages(case: LongMemEvalCase, units: Sequence[_EvidenceUnit]) -> list[_Passage]:
-    """Control only: annotated answer turns, else every turn of answer sessions."""
+def _answer_unit_ids(case: LongMemEvalCase, units: Sequence[_EvidenceUnit]) -> frozenset[str]:
+    """Controls and scoring only: unit IDs of turns annotated ``has_answer``."""
 
-    labelled: list[_EvidenceUnit] = []
-    answer_sessions = set(case.answer_session_ids)
+    found: set[str] = set()
     unit_iter = iter(units)
     for session in case.sessions:
         session_units = [next(unit_iter) for _ in range(max(1, len(session.turns)))]
         for turn, unit in zip(session.turns, session_units):
             if turn.has_answer:
-                labelled.append(unit)
+                found.add(unit.unit_id)
+    return frozenset(found)
+
+
+def _oracle_passages(case: LongMemEvalCase, units: Sequence[_EvidenceUnit]) -> list[_Passage]:
+    """Control only: annotated answer turns, else every turn of answer sessions."""
+
+    answer_units = _answer_unit_ids(case, units)
+    labelled = [unit for unit in units if unit.unit_id in answer_units]
     if not labelled:
+        answer_sessions = set(case.answer_session_ids)
         labelled = [unit for unit in units if unit.session_id in answer_sessions]
     ordered = sorted(labelled, key=lambda unit: (unit.occurred_at, unit.turn_index))
-    return [_Passage(_passage_text(unit.occurred_at, unit.content), unit.session_id) for unit in ordered]
+    return [
+        _Passage(_passage_text(unit.occurred_at, unit.content), unit.session_id, unit.unit_id)
+        for unit in ordered
+    ]
 
 
 def _retrieve_case(
@@ -196,7 +220,7 @@ def _retrieve_case(
     directory: Path,
 ) -> dict[str, Any]:
     as_of = _benchmark_timestamp(case.question_date, field=f"question {case.question_id!r} date")
-    source_to_session = {unit.unit_id: unit.session_id for unit in units}
+    source_to_unit = {unit.unit_id: unit for unit in units}
     candidate = EviCortex.open(
         directory / "evicortex.sqlite3",
         embedder=embedder,
@@ -204,7 +228,7 @@ def _retrieve_case(
         minimum_semantic_score=protocol.minimum_semantic_score,
     )
     hybrid: DiagnosticHybridRAGBaseline | None = None
-    memory_to_session: dict[str, str] = {}
+    memory_to_unit: dict[str, _EvidenceUnit] = {}
     timings: dict[str, float] = {}
     try:
         hybrid = DiagnosticHybridRAGBaseline.open(
@@ -233,7 +257,7 @@ def _retrieve_case(
                 },
                 idempotency_key=unit.unit_id,
             )
-            memory_to_session[str(record.id)] = unit.session_id
+            memory_to_unit[str(record.id)] = unit
         timings["evicortex_ingest_ms"] = (time.perf_counter() - started) * 1000
         started = time.perf_counter()
         for unit in units:
@@ -274,11 +298,19 @@ def _retrieve_case(
     if capsule.facts:
         raise AssertionError("no claims were ingested but recall returned facts")
     evicortex = [
-        _Passage(_passage_text(ep.occurred_at, ep.excerpt), memory_to_session[ep.memory_id])
+        _Passage(
+            _passage_text(ep.occurred_at, ep.excerpt),
+            memory_to_unit[ep.memory_id].session_id,
+            memory_to_unit[ep.memory_id].unit_id,
+        )
         for ep in capsule.episodes
     ]
     baseline = [
-        _Passage(_passage_text(item.occurred_at, item.content), source_to_session[item.source_id])
+        _Passage(
+            _passage_text(item.occurred_at, item.content),
+            source_to_unit[item.source_id].session_id,
+            item.source_id,
+        )
         for item in recalled.evidence
     ]
     return {
@@ -313,6 +345,7 @@ def _mean(values: Sequence[float]) -> float | None:
 
 def _aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     answerable = [row for row in rows if not row["is_abstention"]]
+    turn_rows = [row for row in answerable if row["answer_turn_in_context"] is not None]
     abstentions = [row for row in rows if row["is_abstention"]]
     refused = [row for row in rows if row["refused"]]
     true_refusals = sum(row["is_abstention"] for row in refused)
@@ -323,8 +356,17 @@ def _aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "answerable": len(answerable),
         "abstention": len(abstentions),
         "answer_accuracy": _mean([float(row["correct"]) for row in answerable]),
-        "supported_answer_accuracy": _mean([float(row["supported"]) for row in answerable]),
+        "correct_with_gold_session_rate": _mean(
+            [float(row["correct_with_gold_session"]) for row in answerable]
+        ),
         "gold_session_in_context_rate": _mean([float(row["gold_session_in_context"]) for row in answerable]),
+        "turn_annotated_answerable": len(turn_rows),
+        "correct_with_answer_turn_rate": _mean(
+            [float(row["correct_with_answer_turn"]) for row in turn_rows]
+        ),
+        "answer_turn_in_context_rate": _mean(
+            [float(row["answer_turn_in_context"]) for row in turn_rows]
+        ),
         "refusal_precision": true_refusals / len(refused) if refused else None,
         "refusal_recall": true_refusals / len(abstentions) if abstentions else None,
         "false_refusal_rate": _mean([float(row["refused"]) for row in answerable]),
@@ -337,8 +379,12 @@ def _aggregate(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _paired(rows: Mapping[str, Sequence[Mapping[str, Any]]], key: str) -> dict[str, Any]:
-    candidate = [row for row in rows["evicortex"] if not row["is_abstention"]]
-    baseline = [row for row in rows["hybrid"] if not row["is_abstention"]]
+    candidate = [
+        row for row in rows["evicortex"] if not row["is_abstention"] and row[key] is not None
+    ]
+    baseline = [
+        row for row in rows["hybrid"] if not row["is_abstention"] and row[key] is not None
+    ]
     c = [bool(row[key]) for row in candidate]
     b = [bool(row[key]) for row in baseline]
     candidate_only = sum(x and not y for x, y in zip(c, b))
@@ -384,8 +430,7 @@ def run_equal_budget(
             raise ValueError("the held-out split requires a frozen protocol")
         expected = {
             "dataset_logical_sha256": dataset.sha256,
-            "reader_model": reader_identity.get("model"),
-            "reader_revision": reader_identity.get("revision"),
+            "reader_fingerprint": reader_fingerprint(reader_identity),
             "encoder_identity": embedding["identity"],
         }
         mismatched = [key for key, value in expected.items() if protocol.pins.get(key) != value]
@@ -421,10 +466,12 @@ def run_equal_budget(
         )
         gold = str(case.answer)
         gold_sessions = set(case.answer_session_ids)
+        answer_units = _answer_unit_ids(case, units)
         for (name, result), latency in zip(results.items(), generation_ms, strict=True):
             if result.prompt_tokens > budget:
                 raise AssertionError("shared reader exceeded the prompt budget")
-            packed_sessions = [passages[name][i].session_id for i in result.evidence_indices]
+            packed = [passages[name][i] for i in result.evidence_indices]
+            packed_sessions = [passage.session_id for passage in packed]
             refused = is_refusal(result.answer)
             correct = (
                 refused
@@ -432,6 +479,12 @@ def run_equal_budget(
                 else bool(judge(question=case.question, gold=gold, answer=result.answer))
             )
             in_context = bool(gold_sessions.intersection(packed_sessions))
+            answerable_with_turns = not case.is_abstention and bool(answer_units)
+            turn_in_context = (
+                any(passage.unit_id in answer_units for passage in packed)
+                if answerable_with_turns
+                else None
+            )
             row: dict[str, Any] = {
                 "question_id": case.question_id,
                 "question_type": case.question_type,
@@ -439,7 +492,11 @@ def run_equal_budget(
                 "correct": correct,
                 "refused": refused,
                 "gold_session_in_context": in_context,
-                "supported": correct and in_context and not case.is_abstention,
+                "correct_with_gold_session": correct and in_context and not case.is_abstention,
+                "answer_turn_in_context": turn_in_context,
+                "correct_with_answer_turn": (
+                    correct and bool(turn_in_context) if answerable_with_turns else None
+                ),
                 "prompt_tokens": result.prompt_tokens,
                 "candidate_passages": len(passages[name]),
                 "packed_session_ids": packed_sessions,
@@ -485,6 +542,7 @@ def run_equal_budget(
             "case_limit": case_limit,
         },
         "reader": dict(reader_identity),
+        "reader_fingerprint": reader_fingerprint(reader_identity),
         "embedding": embedding,
         "judge": judge_label,
         "evaluation_policy": {
@@ -497,7 +555,16 @@ def run_equal_budget(
             "evidence_unit_policy": EVIDENCE_UNIT_POLICY,
             "labels_in_compared_systems": False,
             "packing": "whole passages in rank order under one exact reader-token cap",
-            "supported_answer": "judged correct and a gold session is in the packed context",
+            "correct_with_gold_session": (
+                "session-level proxy: judged correct and any turn from a gold session is "
+                "in the packed context; not evidence that the context supports the answer"
+            ),
+            "correct_with_answer_turn": (
+                "turn-level proxy: judged correct and a packed passage comes from a turn "
+                "annotated has_answer (a hybrid chunk counts if it is part of that turn); "
+                "only for answerable cases with turn annotations; not a span or citation "
+                "judgment. Labels are read only after generation."
+            ),
             "refusal": "abstention questions are correct only when the reader refuses",
             "abstention_calibration": "none; any refusal tuning belongs to the dev split",
             "superiority_claim": False,
@@ -506,7 +573,8 @@ def run_equal_budget(
         "metrics_by_question_type": by_type,
         "paired_evicortex_vs_hybrid": [
             _paired(rows, "correct"),
-            _paired(rows, "supported"),
+            _paired(rows, "correct_with_gold_session"),
+            _paired(rows, "correct_with_answer_turn"),
         ],
         "queries": rows,
         "retrieval": retrieval_rows,
@@ -583,10 +651,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name, metrics in report["metrics"].items():
         print(
             f"{name}: accuracy={metrics['answer_accuracy']} "
-            f"supported={metrics['supported_answer_accuracy']} "
+            f"with_answer_turn={metrics['correct_with_answer_turn_rate']} "
             f"refusal_p/r={metrics['refusal_precision']}/{metrics['refusal_recall']} "
             f"tokens_mean={metrics['prompt_tokens_mean']}"
         )
+    print(f"reader_fingerprint={report['reader_fingerprint']}")
+    print(f"encoder_identity={report['embedding']['identity']}")
     print("Proxy-judged; no superiority claim.")
     return 0
 
@@ -595,4 +665,4 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = ["CONDITIONS", "EqualBudgetProtocol", "run_equal_budget"]
+__all__ = ["CONDITIONS", "EqualBudgetProtocol", "reader_fingerprint", "run_equal_budget"]

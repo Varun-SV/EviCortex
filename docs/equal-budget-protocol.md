@@ -12,7 +12,7 @@ been recorded yet, so there is no answer-quality result and no superiority claim
 ## Question
 
 At the same exact reader-token input budget, with the same reader, does EviCortex
-evidence lead to more correct, evidence-supported answers than a metadata-aware hybrid
+evidence lead to more correct answers, grounded in the right evidence, than a metadata-aware hybrid
 chunk baseline?
 
 ## What each case runs
@@ -35,8 +35,14 @@ chunk baseline?
 ## Metrics
 
 - **Answer accuracy** on answerable questions.
-- **Supported-answer accuracy**: judged correct and at least one gold session is in the
-  packed context (provenance).
+- **Correct with gold session** (session-level proxy): judged correct and any turn from a
+  gold session is in the packed context. A lucky guess next to an unrelated excerpt from the
+  right session still counts, so this is not support.
+- **Correct with answer turn** (turn-level proxy): judged correct and a packed passage comes
+  from a turn annotated `has_answer`. A hybrid chunk counts when it is part of that turn.
+  It is reported only for answerable cases with turn annotations, and labels are read only
+  after generation. This is still not a span-level or citation judgment of support; that
+  needs a citation judge before any "supported answer" claim.
 - **Refusal precision and recall** on `_abs` questions, and the false-refusal rate on
   answerable ones. Abstention questions count as correct only when the reader refuses.
 - Breakdown by question type, including `temporal-reasoning` and `knowledge-update`.
@@ -62,10 +68,16 @@ configuration. Its SHA-256 is written into every report. Each question ID is ass
 `dev` or `heldout` by a salted hash, so the split does not depend on dataset order.
 
 - Use `--split dev` freely to debug, pick the reader and budget, and calibrate refusal.
-- Before the first held-out run, fill in `pins` (dataset logical SHA-256, reader model and
-  40-character revision, encoder identity), set `"frozen": true`, and commit the file.
-  The runner refuses `--split heldout` unless the protocol is frozen and every pin
-  matches the supplied dataset, reader and encoder.
+- Before the first held-out run, fill in `pins` (dataset logical SHA-256, reader
+  fingerprint, encoder identity), set `"frozen": true`, and commit the file. A dev run
+  prints the reader fingerprint and encoder identity to copy. The runner refuses
+  `--split heldout` unless the protocol is frozen and every pin matches the supplied
+  dataset, reader and encoder.
+- The reader fingerprint is the SHA-256 of the reader's full canonical identity: model,
+  requested and resolved revision, local artifact digest, chat and prompt template hashes,
+  decoding settings (including `--max-new-tokens`), dtype, device and context window.
+  Changing any of them, or pointing the same path at new weights with a new digest, is a
+  different reader.
 - Don't change a frozen protocol. Start `equal-budget-v2` instead and report both.
 
 ## Reproduction
