@@ -10,6 +10,10 @@ Status: single run, 10 November 2026. Protocol and known limits are in
 [summary.json](phase-d/summary.json); per-answer verdicts are in
 [judgments.jsonl](phase-d/judgments.jsonl).
 
+This run predates the change to how memory capsules are packed
+([#4](https://github.com/Varun-SV/EviCortex/pull/4), merged 7 December 2026), so these
+numbers describe EviCortex retrieval before that change.
+
 ## What this run shows
 
 - **EviCortex did not beat the baselines.** On LoCoMo at a 4,000-token evidence budget,
