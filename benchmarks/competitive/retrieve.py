@@ -36,7 +36,7 @@ from .systems import (
     NoMemory,
     OracleEvidence,
 )
-from .types import Conversation, Question, Retrieved
+from .types import Question, Retrieved
 
 ENCODER_MODEL = "unsloth/bge-small-en-v1.5"
 ENCODER_REVISION = "7382f1122c10708a1faa0bbe548674a14b1ffe7e"
