@@ -1,0 +1,456 @@
+{
+  "dataset": "longmemeval_s_cleaned.json",
+  "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "cases": 500,
+  "base": {
+    "commit": "0045fcf37b8508ae23d5f9d92d105af40f07eac6",
+    "totals": {
+      "128": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 332,
+        "any_annotated_turn": 154,
+        "literal_eligible": 185,
+        "gold_literal_visible": 11,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      },
+      "256": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 332,
+        "any_annotated_turn": 156,
+        "literal_eligible": 185,
+        "gold_literal_visible": 57,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      },
+      "512": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 373,
+        "any_annotated_turn": 215,
+        "literal_eligible": 185,
+        "gold_literal_visible": 79,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      }
+    },
+    "by_type": {
+      "single-session-user": {
+        "128": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 55,
+          "any_annotated_turn": 32,
+          "literal_eligible": 55,
+          "gold_literal_visible": 9,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 55,
+          "any_annotated_turn": 33,
+          "literal_eligible": 55,
+          "gold_literal_visible": 27,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 57,
+          "any_annotated_turn": 43,
+          "literal_eligible": 55,
+          "gold_literal_visible": 37,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        }
+      },
+      "multi-session": {
+        "128": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 86,
+          "any_annotated_turn": 21,
+          "literal_eligible": 10,
+          "gold_literal_visible": 0,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 86,
+          "any_annotated_turn": 21,
+          "literal_eligible": 10,
+          "gold_literal_visible": 0,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 99,
+          "any_annotated_turn": 33,
+          "literal_eligible": 10,
+          "gold_literal_visible": 1,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        }
+      },
+      "single-session-preference": {
+        "128": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 6,
+          "any_annotated_turn": 1,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        },
+        "256": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 6,
+          "any_annotated_turn": 1,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        },
+        "512": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 12,
+          "any_annotated_turn": 2,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        }
+      },
+      "temporal-reasoning": {
+        "128": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 75,
+          "any_annotated_turn": 32,
+          "literal_eligible": 32,
+          "gold_literal_visible": 0,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        },
+        "256": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 75,
+          "any_annotated_turn": 32,
+          "literal_eligible": 32,
+          "gold_literal_visible": 1,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        },
+        "512": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 89,
+          "any_annotated_turn": 48,
+          "literal_eligible": 32,
+          "gold_literal_visible": 4,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        }
+      },
+      "knowledge-update": {
+        "128": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 65,
+          "any_annotated_turn": 36,
+          "literal_eligible": 53,
+          "gold_literal_visible": 1,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 65,
+          "any_annotated_turn": 36,
+          "literal_eligible": 53,
+          "gold_literal_visible": 18,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 66,
+          "any_annotated_turn": 48,
+          "literal_eligible": 53,
+          "gold_literal_visible": 25,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        }
+      },
+      "single-session-assistant": {
+        "128": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 45,
+          "any_annotated_turn": 32,
+          "literal_eligible": 35,
+          "gold_literal_visible": 1
+        },
+        "256": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 45,
+          "any_annotated_turn": 33,
+          "literal_eligible": 35,
+          "gold_literal_visible": 11
+        },
+        "512": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 50,
+          "any_annotated_turn": 41,
+          "literal_eligible": 35,
+          "gold_literal_visible": 12
+        }
+      }
+    }
+  },
+  "candidate": {
+    "commit": "318e67eac77358d32e7251b1207f610ee26b966f",
+    "totals": {
+      "128": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 332,
+        "any_annotated_turn": 154,
+        "literal_eligible": 185,
+        "gold_literal_visible": 46,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      },
+      "256": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 332,
+        "any_annotated_turn": 156,
+        "literal_eligible": 185,
+        "gold_literal_visible": 70,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      },
+      "512": {
+        "budget_pass": 500,
+        "answerable": 470,
+        "any_gold_session": 373,
+        "any_annotated_turn": 216,
+        "literal_eligible": 185,
+        "gold_literal_visible": 92,
+        "abstentions": 30,
+        "abstention_no_evidence": 1
+      }
+    },
+    "by_type": {
+      "single-session-user": {
+        "128": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 55,
+          "any_annotated_turn": 32,
+          "literal_eligible": 55,
+          "gold_literal_visible": 26,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 55,
+          "any_annotated_turn": 33,
+          "literal_eligible": 55,
+          "gold_literal_visible": 29,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 70,
+          "answerable": 64,
+          "any_gold_session": 57,
+          "any_annotated_turn": 43,
+          "literal_eligible": 55,
+          "gold_literal_visible": 37,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        }
+      },
+      "multi-session": {
+        "128": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 86,
+          "any_annotated_turn": 21,
+          "literal_eligible": 10,
+          "gold_literal_visible": 0,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 86,
+          "any_annotated_turn": 21,
+          "literal_eligible": 10,
+          "gold_literal_visible": 1,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 133,
+          "answerable": 121,
+          "any_gold_session": 99,
+          "any_annotated_turn": 33,
+          "literal_eligible": 10,
+          "gold_literal_visible": 1,
+          "abstentions": 12,
+          "abstention_no_evidence": 0
+        }
+      },
+      "single-session-preference": {
+        "128": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 6,
+          "any_annotated_turn": 1,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        },
+        "256": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 6,
+          "any_annotated_turn": 1,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        },
+        "512": {
+          "budget_pass": 30,
+          "answerable": 30,
+          "any_gold_session": 12,
+          "any_annotated_turn": 2,
+          "literal_eligible": 0,
+          "gold_literal_visible": 0
+        }
+      },
+      "temporal-reasoning": {
+        "128": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 75,
+          "any_annotated_turn": 32,
+          "literal_eligible": 32,
+          "gold_literal_visible": 1,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        },
+        "256": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 75,
+          "any_annotated_turn": 32,
+          "literal_eligible": 32,
+          "gold_literal_visible": 1,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        },
+        "512": {
+          "budget_pass": 133,
+          "answerable": 127,
+          "any_gold_session": 89,
+          "any_annotated_turn": 48,
+          "literal_eligible": 32,
+          "gold_literal_visible": 4,
+          "abstentions": 6,
+          "abstention_no_evidence": 1
+        }
+      },
+      "knowledge-update": {
+        "128": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 65,
+          "any_annotated_turn": 36,
+          "literal_eligible": 53,
+          "gold_literal_visible": 15,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "256": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 65,
+          "any_annotated_turn": 36,
+          "literal_eligible": 53,
+          "gold_literal_visible": 19,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        },
+        "512": {
+          "budget_pass": 78,
+          "answerable": 72,
+          "any_gold_session": 66,
+          "any_annotated_turn": 48,
+          "literal_eligible": 53,
+          "gold_literal_visible": 29,
+          "abstentions": 6,
+          "abstention_no_evidence": 0
+        }
+      },
+      "single-session-assistant": {
+        "128": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 45,
+          "any_annotated_turn": 32,
+          "literal_eligible": 35,
+          "gold_literal_visible": 4
+        },
+        "256": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 45,
+          "any_annotated_turn": 33,
+          "literal_eligible": 35,
+          "gold_literal_visible": 20
+        },
+        "512": {
+          "budget_pass": 56,
+          "answerable": 56,
+          "any_gold_session": 50,
+          "any_annotated_turn": 42,
+          "literal_eligible": 35,
+          "gold_literal_visible": 21
+        }
+      }
+    }
+  },
+  "literal_visibility_paired": {
+    "128": {
+      "gained": 36,
+      "lost": 1,
+      "unchanged": 463
+    },
+    "256": {
+      "gained": 13,
+      "lost": 0,
+      "unchanged": 487
+    },
+    "512": {
+      "gained": 13,
+      "lost": 0,
+      "unchanged": 487
+    }
+  }
+}

@@ -35,8 +35,10 @@ EviCortex separates three concerns that conventional RAG pipelines often couple:
 This is not yet proven to outperform a strong RAG system. The repository now contains a
 deterministic kernel, durable extraction/embedding projections, two controlled comparators,
 an offline pinned dense-encoder adapter, and a strict LongMemEval retrieval runner. The real
-encoder has passed a tiny local semantic smoke, but the official external dataset, shared
-reader, calibrated abstention, and ANN scale gates remain open.
+encoder has passed a tiny local semantic smoke. The full official LongMemEval-S release
+now imports, and a [lexical excerpt diagnostic](docs/results/longmemeval-s-excerpts.md)
+shows improved literal evidence visibility. The full semantic comparison, shared reader,
+calibrated abstention, and ANN scale gates remain open.
 
 ## Initial scope
 
