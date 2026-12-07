@@ -82,4 +82,4 @@ __all__ = [
     "validate_rerank_results",
 ]
 
-__version__ = "0.3.0a0"
+__version__ = "0.3.0"
