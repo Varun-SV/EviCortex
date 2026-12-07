@@ -67,9 +67,15 @@ From a source checkout:
 
 ```powershell
 python -m pip install -e .
+evicortex demo --json --budget-tokens 320
 python examples/quickstart.py
 python examples/phase_b_diagnostic.py
 ```
+
+The `evicortex demo` command runs offline against a temporary database and shows a
+correction, current recall, historical recall, stable evidence IDs, and exact evidence
+expansion. `evicortex --help` lists the `remember`, `recall`, `expand` and `check`
+commands, all of which can emit JSON with `--json`.
 
 The public API stores exact evidence plus optional structured claims, then returns a compact
 prompt payload under a hard estimated-token budget:

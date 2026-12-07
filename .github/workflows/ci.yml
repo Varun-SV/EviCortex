@@ -168,6 +168,18 @@ jobs:
           assert "site-packages" in evicortex.__file__, evicortex.__file__
           print("installed evicortex-research", version("evicortex-research"))
           PY
+          "$GITHUB_WORKSPACE/.dist-venv/bin/evicortex" --version
+          "$GITHUB_WORKSPACE/.dist-venv/bin/evicortex" demo --json --budget-tokens 320 > demo-output.json
+          "$GITHUB_WORKSPACE/.dist-venv/bin/python" - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("demo-output.json").read_text(encoding="utf-8"))
+          assert payload["command"] == "demo"
+          assert payload["demonstrates"]["current_value"] == "dark"
+          assert payload["demonstrates"]["historical_value"] == "light"
+          assert payload["demonstrates"]["exact_expansion"] is True
+          PY
 
       - name: Upload distributions
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

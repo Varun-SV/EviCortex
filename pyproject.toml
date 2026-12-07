@@ -22,6 +22,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.scripts]
+evicortex = "evicortex.cli:main"
+
 [project.urls]
 Homepage = "https://varun-sv.github.io/EviCortex/"
 Repository = "https://github.com/Varun-SV/EviCortex"
