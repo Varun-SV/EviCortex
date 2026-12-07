@@ -205,6 +205,33 @@ class EqualBudgetRunnerTests(unittest.TestCase):
         self.assertTrue(evicortex["correct_with_gold_session"])
         self.assertFalse(evicortex["correct_with_answer_turn"])
 
+    def test_oracle_respects_question_date_cutoff(self) -> None:
+        row = _case("q1", "ORBIT-7")
+        row["haystack_session_ids"] = ["gold", "noise", "future"]
+        row["haystack_dates"] = [
+            "2026/01/01 (Thu) 10:00",
+            "2026/02/01 (Sun) 10:00",
+            "2026/04/01 (Wed) 10:00",
+        ]
+        row["haystack_sessions"].append(
+            [{"role": "user", "content": "My new launch code is NOVA-9.", "has_answer": True}]
+        )
+        row["answer_session_ids"] = ["gold", "future"]
+        report, reader, _ = self._run(self._write([row]), _protocol())
+        oracle_prompt = reader.prompts[3]
+        self.assertIn("ORBIT-7", oracle_prompt)
+        self.assertNotIn("NOVA-9", oracle_prompt)
+        self.assertNotIn("future", report["queries"]["oracle"][0]["packed_session_ids"])
+
+    def test_oracle_fallback_skips_future_answer_session(self) -> None:
+        # The only annotated turn and the only answer session are after the cutoff,
+        # so neither the annotated-turn path nor the session fallback may use them.
+        row = _case("q1", "ORBIT-7")
+        row["haystack_dates"][0] = "2026/05/01 (Fri) 10:00"
+        report, reader, _ = self._run(self._write([row]), _protocol())
+        self.assertTrue(reader.prompts[3].endswith("?\n"))
+        self.assertEqual(report["queries"]["oracle"][0]["packed_session_ids"], [])
+
     def test_protocol_validation(self) -> None:
         with self.assertRaisesRegex(ValueError, "must pin"):
             _protocol(frozen=True)

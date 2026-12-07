@@ -26,7 +26,8 @@ chunk baseline?
    shared packer, not either system's own compiler, makes the final cut.
 3. Two controls are added: **no memory** (no evidence) and **oracle** (the annotated
    answer turns, or every turn of the answer sessions when none is annotated). Labels are
-   used only to select the oracle control's evidence.
+   used only to select the oracle control's evidence, and only turns dated at or before the
+   question date are eligible, the same boundary both retrievers apply.
 4. `read_conditions` packs each ranked list as whole passages under one exact cap,
    counted with the reader's own tokenizer over the fully rendered chat prompt, then
    generates greedily with one reader. Every passage gets the same date prefix.

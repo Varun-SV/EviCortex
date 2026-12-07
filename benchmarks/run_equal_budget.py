@@ -196,14 +196,22 @@ def _answer_unit_ids(case: LongMemEvalCase, units: Sequence[_EvidenceUnit]) -> f
     return frozenset(found)
 
 
-def _oracle_passages(case: LongMemEvalCase, units: Sequence[_EvidenceUnit]) -> list[_Passage]:
-    """Control only: annotated answer turns, else every turn of answer sessions."""
+def _oracle_passages(
+    case: LongMemEvalCase, units: Sequence[_EvidenceUnit], *, as_of: str
+) -> list[_Passage]:
+    """Control only: annotated answer turns, else every turn of answer sessions.
 
+    Only units visible at the question date are eligible, matching the
+    ``occurred_at <= as_of`` boundary both retrievers apply. Both timestamps
+    come from ``_benchmark_timestamp``, so string order is time order.
+    """
+
+    eligible = [unit for unit in units if unit.occurred_at <= as_of]
     answer_units = _answer_unit_ids(case, units)
-    labelled = [unit for unit in units if unit.unit_id in answer_units]
+    labelled = [unit for unit in eligible if unit.unit_id in answer_units]
     if not labelled:
         answer_sessions = set(case.answer_session_ids)
-        labelled = [unit for unit in units if unit.session_id in answer_sessions]
+        labelled = [unit for unit in eligible if unit.session_id in answer_sessions]
     ordered = sorted(labelled, key=lambda unit: (unit.occurred_at, unit.turn_index))
     return [
         _Passage(_passage_text(unit.occurred_at, unit.content), unit.session_id, unit.unit_id)
@@ -318,7 +326,7 @@ def _retrieve_case(
             "evicortex": evicortex,
             "hybrid": baseline,
             "no_memory": [],
-            "oracle": _oracle_passages(case, units),
+            "oracle": _oracle_passages(case, units, as_of=as_of),
         },
         "truncated": {
             "evicortex": sum(ep.truncated for ep in capsule.episodes),
@@ -550,7 +558,7 @@ def run_equal_budget(
                 "evicortex": "EviCortex capsule episodes in rank order",
                 "hybrid": "metadata-aware hybrid chunk evidence in rank order",
                 "no_memory": "control: no evidence, same prompt framing",
-                "oracle": "control: annotated answer turns selected with labels",
+                "oracle": "control: annotated answer turns selected with labels, at or before the question date",
             },
             "evidence_unit_policy": EVIDENCE_UNIT_POLICY,
             "labels_in_compared_systems": False,
