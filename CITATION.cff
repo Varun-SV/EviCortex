@@ -16,7 +16,7 @@ authors:
   - given-names: Varun
     family-names: SV
     alias: Varun-SV
-version: 0.3.0a0
+version: 0.3.0
 date-released: "2026-12-07"
 license: MIT
 repository-code: "https://github.com/Varun-SV/EviCortex"
