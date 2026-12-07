@@ -3,11 +3,11 @@
 <section class="hero" id="top" data-mode="hero" aria-labelledby="hero-title">
   <div class="wrap"><div class="scrim">
     <p class="status"><i aria-hidden="true"></i>Open-source research kernel · pre-alpha</p>
-    <h1 class="display" id="hero-title" data-split data-hero>Remember everything. <span class="serif">Pack only what is still true.</span></h1>
-    <p class="lead" data-reveal>EviCortex is a local-first Python memory kernel for long-lived AI systems. It keeps <strong>every observation exactly as recorded</strong>, tracks which claims a newer one has replaced, and compiles a cited context capsule under a hard token budget.</p>
+    <h1 class="display" id="hero-title" data-split data-hero>Memory for AI assistants <span class="serif">that can show its sources.</span></h1>
+    <p class="lead" data-reveal>When someone changes a preference, an assistant should use the new one without forgetting the old one. EviCortex stores the original evidence locally and returns <strong>what was valid for the date you asked about</strong>, with sources, in a small context packet.</p>
     <div class="cta" data-reveal data-stagger>
       <a class="btn btn-p" data-magnetic href="{root}docs/getting-started.html"><span class="lbl">Get started</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="btn btn-g" data-magnetic href="#story"><span class="lbl">See it work</span></a>
+      <a class="btn btn-g" data-magnetic href="#story"><span class="lbl">See an example</span></a>
     </div>
   </div></div>
   <div class="hero-meta glass" aria-hidden="true">
@@ -112,8 +112,18 @@
 <section class="sec" id="results" data-mode="overview" aria-labelledby="results-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow" data-scramble>Interim results · cutoff 25 Oct 2026</p>
-      <h2 class="h2" id="results-title" data-split>Stale evidence stays out. <span class="serif">Clean coverage at 4k.</span></h2>
+      <p class="eyebrow" data-scramble>Research results</p>
+      <h2 class="h2" id="results-title" data-split>More answer text <span class="serif">in a short context.</span></h2>
+      <p class="lead">At 128 estimated tokens, focused excerpts kept the literal answer in view for <strong>46 of 185 eligible questions</strong>, up from 11. That is an improvement in what the reader gets to see, not a score for what it answers.</p>
+    </div>
+    <figure class="chart glass">
+      <img src="{root}assets/longmemeval-excerpt-visibility.svg" width="650" height="348" alt="Literal answer preserved out of 185 cases: at 128 tokens, 11 before and 46 after; at 256, 57 and 70; at 512, 79 and 92." style="display:block;width:100%;height:auto;max-width:650px;margin-inline:auto">
+      <figcaption class="sub">Before/after EviCortex on the pinned 500-question LongMemEval-S dataset. This metric covers the 185 cases with literal answers in annotated turns. No reader or RAG comparator was used. <a href="{root}docs/results/longmemeval-s-excerpts.html">Methods and raw counts</a>.</figcaption>
+    </figure>
+    <div class="note glass" role="note"><span class="i" aria-hidden="true">i</span><span><strong>Answer quality is still an open question.</strong> The <a href="{root}docs/results/phase-d.html">earlier reader study</a> found comparable results on LoCoMo at 4,000 tokens and a gap behind dense RAG on the LongMemEval-S sample. The <a href="{root}docs/equal-budget-protocol.html">new equal-budget protocol</a> tests the current system separately.</span></div>
+    <div class="sec-head">
+      <p class="eyebrow">Earlier controlled retrieval diagnostics</p>
+      <h3 class="h2">Source-ID coverage</h3>
     </div>
     <div class="figs">
       <div class="fig glass rose" data-reveal>
