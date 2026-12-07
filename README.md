@@ -5,20 +5,37 @@
 [![CI](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml) ·
 [![License: MIT](https://img.shields.io/badge/License-MIT-57d9a3.svg)](LICENSE)
 
-Evidence-preserving, temporal memory infrastructure for long-lived AI systems.
+**Give an AI assistant memory it can cite, even when facts change.**
 
-> **Project status:** pre-alpha research software. The kernel is executable and tested.
-> In the first answer-level comparison on public data, EviCortex matched but did not beat
-> dense RAG and Mem0; the central comparative hypothesis is not supported so far.
+A chat history can contain “I prefer light mode” and, months later, “I switched to dark.”
+EviCortex keeps both observations, but can return the preference that was valid on the
+date you ask about. The LLM gets a compact context packet with evidence IDs it can use
+to fetch the original text. The memory runs locally in Python and SQLite.
 
-EviCortex is exploring a narrower, testable claim than “memory that replaces RAG”:
+**Research question:** Can that design preserve more of the right evidence in a smaller
+prompt than chunk retrieval, without hurting answer accuracy? **That is not proven yet.**
 
-> Can a lossless, temporal, associative memory retrieve the right evidence with fewer
-> context tokens than fixed-chunk RAG as information changes and grows?
+## What we measured
 
-The project is inspired by biological *principles*—durable records, multiple memory
-systems, consolidation, associative recall, and temporary working representations—not
-by a claim that human memories are literally stored in DNA.
+The excerpt compiler made short context packets more useful in a before/after
+[LongMemEval-S diagnostic](docs/results/longmemeval-s-excerpts.md). The same lexical
+retrieval ran on all **500 questions**. The table scores the **185** cases whose
+literal reference answer appeared in an annotated evidence turn.
+
+| Estimated token cap | Before | With query-focused excerpts | Gained / lost |
+| ---: | ---: | ---: | ---: |
+| **128** | 11 / 185 | **46 / 185** | 36 / 1 |
+| 256 | 57 / 185 | **70 / 185** | 13 / 0 |
+| 512 | 79 / 185 | **92 / 185** | 13 / 0 |
+
+This measures whether the answer text survived packing, **not** whether an LLM answered
+correctly. It compares two EviCortex versions, not EviCortex against RAG. All 500 cases
+met every token cap; abstention behavior did not improve.
+
+An [earlier answer-level study](docs/results/phase-d.md), run before the excerpt change,
+found EviCortex comparable to several baselines on LoCoMo at 4,000 tokens and behind
+dense RAG on its LongMemEval-S sample. The [equal-budget reader benchmark](docs/equal-budget-protocol.md)
+is the next test of the current system; no held-out answer result is claimed.
 
 ## Proposed architecture
 
@@ -38,8 +55,8 @@ deterministic kernel, durable extraction/embedding projections, two controlled c
 an offline pinned dense-encoder adapter, and a strict LongMemEval retrieval runner. The real
 encoder has passed a tiny local semantic smoke. The full official LongMemEval-S release
 now imports, and a [lexical excerpt diagnostic](docs/results/longmemeval-s-excerpts.md)
-shows improved literal evidence visibility. The full semantic comparison, shared reader,
-calibrated abstention, and ANN scale gates remain open.
+shows improved literal evidence visibility. The shared-reader runner is implemented;
+held-out answer evaluation, calibrated abstention, and ANN scale gates remain open.
 
 ## Initial scope
 
