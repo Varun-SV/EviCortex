@@ -172,7 +172,7 @@ button (in the sidebar) gives APA and BibTeX entries generated from
 ```bibtex
 @software{evicortex,
   title   = {EviCortex: evidence-preserving temporal memory for LLM applications},
-  author  = {Varun},
+  author  = {SV, Varun},
   year    = {2026},
   version = {0.3.0a0},
   url     = {https://github.com/Varun-SV/EviCortex}

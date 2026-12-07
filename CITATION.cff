@@ -14,6 +14,7 @@ abstract: >-
   citation-bearing memory capsules that can be expanded back to exact source evidence.
 authors:
   - given-names: Varun
+    family-names: SV
     alias: Varun-SV
 version: 0.3.0a0
 date-released: "2026-12-07"
