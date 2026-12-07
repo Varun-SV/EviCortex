@@ -65,8 +65,8 @@ PHASE_C_SCOPE = (
 )
 EVICORTEX_PHASE_C_LABEL = "EviCortex semantic retrieval candidate; reader-free"
 ABSTENTION_POLICY = (
-    "Official-style retrieval metrics skip question IDs ending in '_abs' because "
-    "they have no gold answer session. A separate retrieval-only no-evidence rate "
+    "Official-style retrieval metrics skip question IDs ending in '_abs' even "
+    "when raw annotations are present. A separate retrieval-only no-evidence rate "
     "is reported for those questions; it is not reader refusal accuracy."
 )
 EVIDENCE_UNIT_POLICY = (
@@ -79,6 +79,7 @@ EVIDENCE_UNIT_POLICY = (
 class _EvidenceUnit:
     unit_id: str
     session_id: str
+    session_occurrence_index: int
     session_date: str
     occurred_at: str
     turn_index: int
@@ -191,14 +192,20 @@ def _benchmark_timestamp(value: str, *, field: str) -> str:
     return parsed.isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
-def _session_units(session: LongMemEvalSession) -> tuple[_EvidenceUnit, ...]:
+def _session_units(
+    session: LongMemEvalSession, *, qualify_occurrence: bool = False
+) -> tuple[_EvidenceUnit, ...]:
     occurred_at = _benchmark_timestamp(
         session.date,
         field=f"session {session.session_id!r} date",
     )
     units: list[_EvidenceUnit] = []
+    source_prefix = (
+        f"{session.occurrence_index:06d}::{session.session_id}"
+        if qualify_occurrence else session.session_id
+    )
     for index, turn in enumerate(session.turns):
-        unit_id = f"{session.session_id}::turn:{index:06d}"
+        unit_id = f"{source_prefix}::turn:{index:06d}"
         content = (
             f"Session date: {session.date}\n"
             f"Turn index: {index}\n"
@@ -208,6 +215,7 @@ def _session_units(session: LongMemEvalSession) -> tuple[_EvidenceUnit, ...]:
             _EvidenceUnit(
                 unit_id=unit_id,
                 session_id=session.session_id,
+                session_occurrence_index=session.occurrence_index,
                 session_date=session.date,
                 occurred_at=occurred_at,
                 turn_index=index,
@@ -220,8 +228,9 @@ def _session_units(session: LongMemEvalSession) -> tuple[_EvidenceUnit, ...]:
         # dropping its session ID. This does not add an answer annotation.
         units.append(
             _EvidenceUnit(
-                unit_id=f"{session.session_id}::empty",
+                unit_id=f"{source_prefix}::empty",
                 session_id=session.session_id,
+                session_occurrence_index=session.occurrence_index,
                 session_date=session.date,
                 occurred_at=occurred_at,
                 turn_index=0,
@@ -233,7 +242,13 @@ def _session_units(session: LongMemEvalSession) -> tuple[_EvidenceUnit, ...]:
 
 
 def _case_units(case: LongMemEvalCase) -> tuple[_EvidenceUnit, ...]:
-    return tuple(unit for session in case.sessions for unit in _session_units(session))
+    # Keep existing unit IDs on ordinary cases: IDs can break retrieval ties.
+    repeated_ids = len({session.session_id for session in case.sessions}) < len(case.sessions)
+    return tuple(
+        unit
+        for session in case.sessions
+        for unit in _session_units(session, qualify_occurrence=repeated_ids)
+    )
 
 
 def _ranked_unique_sessions(
@@ -473,7 +488,6 @@ def run_longmemeval_benchmark(
     candidate_observations: list[dict[str, Any]] = []
     hybrid_observations: list[dict[str, Any]] = []
     candidate_memory_to_session: dict[str, str] = {}
-    hybrid_source_to_session: dict[str, str] = {}
     evidence_units = 0
     ingestion_candidate_ns = 0
     ingestion_hybrid_ns = 0
@@ -513,6 +527,7 @@ def run_longmemeval_benchmark(
                         metadata={
                             "longmemeval_session_id": unit.session_id,
                             "session_date": unit.session_date,
+                            "session_occurrence_index": unit.session_occurrence_index,
                             "turn_index": unit.turn_index,
                             "role": unit.role,
                         },
@@ -532,11 +547,11 @@ def run_longmemeval_benchmark(
                         speaker=unit.role,
                         metadata={
                             "session_date": unit.session_date,
+                            "session_occurrence_index": unit.session_occurrence_index,
                             "turn_index": unit.turn_index,
                         },
                     )
                     ingestion_hybrid_ns += time.perf_counter_ns() - started
-                    hybrid_source_to_session[unit.unit_id] = unit.session_id
 
             for case in dataset.cases:
                 as_of = _benchmark_timestamp(
@@ -581,7 +596,7 @@ def run_longmemeval_benchmark(
                 hybrid_latency = (time.perf_counter_ns() - started) / 1_000_000
                 hybrid_sessions = _ranked_unique_sessions(
                     tuple(item.source_id for item in hybrid_recall.evidence),
-                    hybrid_source_to_session,
+                    {unit.unit_id: unit.session_id for unit in units_by_question[case.question_id]},
                 )
                 hybrid_observations.append(
                     _observation(

@@ -107,6 +107,7 @@ class LongMemEvalSession:
     session_id: str
     date: str
     turns: tuple[LongMemEvalTurn, ...]
+    occurrence_index: int = 0
 
     @property
     def has_answer(self) -> bool:
@@ -125,7 +126,7 @@ class LongMemEvalCase:
     question_id: str
     question_type: str
     question: str
-    answer: str
+    answer: str | int
     question_date: str
     sessions: tuple[LongMemEvalSession, ...]
     answer_session_ids: tuple[str, ...]
@@ -171,7 +172,9 @@ def _string(value: object, path: str, *, allow_empty: bool = False) -> str:
     return value
 
 
-def _case(value: object, index: int) -> LongMemEvalCase:
+def _case(
+    value: object, index: int, *, official_s: bool = False
+) -> LongMemEvalCase:
     path = f"cases[{index}]"
     item = _mapping(value, path)
     required = {
@@ -209,7 +212,7 @@ def _case(value: object, index: int) -> LongMemEvalCase:
             raw_id,
             f"{path}.haystack_session_ids[{session_index}]",
         )
-        if session_id in observed_ids:
+        if session_id in observed_ids and not official_s:
             raise ValueError(f"{path} contains duplicate session id {session_id!r}")
         observed_ids.add(session_id)
         date = _string(raw_date, f"{path}.haystack_dates[{session_index}]")
@@ -230,7 +233,9 @@ def _case(value: object, index: int) -> LongMemEvalCase:
             if not isinstance(has_answer, bool):
                 raise ValueError(f"{turn_path}.has_answer must be a boolean")
             turns.append(LongMemEvalTurn(role, content, has_answer))
-        sessions.append(LongMemEvalSession(session_id, date, tuple(turns)))
+        sessions.append(
+            LongMemEvalSession(session_id, date, tuple(turns), session_index)
+        )
 
     answer_ids = tuple(
         _string(value, f"{path}.answer_session_ids[{answer_index}]")
@@ -246,25 +251,36 @@ def _case(value: object, index: int) -> LongMemEvalCase:
             f"{path}.answer_session_ids references absent sessions: {', '.join(unknown)}"
         )
     is_abstention = question_id.endswith("_abs")
-    if is_abstention and answer_ids:
+    if is_abstention and answer_ids and not official_s:
         raise ValueError(f"{path} abstention question must not have answer sessions")
     if not is_abstention and not answer_ids:
         raise ValueError(f"{path} answerable question must have answer sessions")
     labelled_ids = {
         session.session_id for session in sessions if session.has_answer
     }
-    if labelled_ids != set(answer_ids):
+    # Some sessions selected in pinned S have no positively annotated turn.
+    # Preserve both annotation layers as published.
+    if not labelled_ids.issubset(answer_ids) or (
+        not official_s and labelled_ids != set(answer_ids)
+    ):
         raise ValueError(
             f"{path} has_answer session labels must exactly match answer_session_ids"
         )
 
     question_date = _string(item["question_date"], f"{path}.question_date")
     parse_longmemeval_timestamp(question_date)
+    raw_answer = item["answer"]
+    # The pinned release uses JSON integers, not coerced strings or booleans.
+    answer = (
+        raw_answer
+        if official_s and type(raw_answer) is int
+        else _string(raw_answer, f"{path}.answer", allow_empty=True)
+    )
     return LongMemEvalCase(
         question_id=question_id,
         question_type=question_type,
         question=_string(item["question"], f"{path}.question"),
-        answer=_string(item["answer"], f"{path}.answer", allow_empty=True),
+        answer=answer,
         question_date=question_date,
         sessions=tuple(sessions),
         answer_session_ids=answer_ids,
@@ -289,19 +305,24 @@ def load_longmemeval(
         if limit < 1:
             raise ValueError("limit must be at least 1")
     content = source.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    official_s = official_longmemeval_variant(digest) == LONGMEMEVAL_VARIANT
     try:
         raw = json.loads(content)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ValueError("LongMemEval input must be valid UTF-8 JSON") from error
     values = _list(raw, "root")
     selected = values if limit is None else values[:limit]
-    cases = tuple(_case(value, index) for index, value in enumerate(selected))
+    cases = tuple(
+        _case(value, index, official_s=official_s)
+        for index, value in enumerate(selected)
+    )
     question_ids = [case.question_id for case in cases]
     if len(set(question_ids)) != len(question_ids):
         raise ValueError("LongMemEval question IDs must be unique")
     return LongMemEvalDataset(
         path=source.resolve(),
-        sha256=hashlib.sha256(content).hexdigest(),
+        sha256=digest,
         source_bytes=len(content),
         cases=cases,
     )
@@ -315,8 +336,8 @@ def session_retrieval_metrics(
 ) -> dict[str, float | bool]:
     """Calculate explicit binary-relevance session metrics for one question.
 
-    As in the official retrieval evaluation, abstention questions have no gold
-    answer location and are skipped. ``recall_all`` is exact coverage of every
+    As in official retrieval reporting, abstention questions are skipped even
+    if the released case carries session or turn annotations. ``recall_all`` is exact coverage of every
     gold session, while ``recall_any`` is the softer hit-any measure.
     """
 
