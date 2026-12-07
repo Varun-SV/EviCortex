@@ -22,6 +22,7 @@ from .engine import EviCortex
 from .errors import EviCortexError
 from .models import ClaimInput, MemoryRecord
 from .retrieval import MemoryCapsule
+from .tools import TOOL_FORMATS, export_tools
 
 
 EXIT_OK = 0
@@ -159,6 +160,44 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     demo.add_argument(
         "--budget-tokens", type=_positive_integer, default=300
+    )
+
+    mcp = subparsers.add_parser(
+        "mcp",
+        help="serve this memory to an LLM host over the Model Context Protocol (stdio)",
+    )
+    mcp.add_argument(
+        "--database",
+        required=True,
+        metavar="PATH",
+        help="SQLite database path; created if it does not exist",
+    )
+    mcp.add_argument(
+        "--namespace",
+        required=True,
+        metavar="NAME",
+        help="the one namespace this server may read and write",
+    )
+    mcp.add_argument(
+        "--read-only",
+        action="store_true",
+        help="expose only recall, expand and stats (no memory_remember)",
+    )
+
+    tools = subparsers.add_parser(
+        "tools",
+        help="print EviCortex tool definitions for an LLM provider as JSON",
+    )
+    tools.add_argument(
+        "--format",
+        choices=sorted(TOOL_FORMATS),
+        default="openai",
+        help="provider format (openai also covers Grok, DeepSeek, Kimi and others)",
+    )
+    tools.add_argument(
+        "--read-only",
+        action="store_true",
+        help="omit the memory_remember write tool",
     )
     return parser
 
@@ -556,6 +595,39 @@ def _command_demo(args: argparse.Namespace, stdout: TextIO) -> int:
     return EXIT_OK
 
 
+def _command_mcp(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
+    from .mcp import serve_stdio
+
+    database = _bounded_inline(args.database, label="database").strip()
+    namespace = _bounded_inline(args.namespace, label="namespace").strip()
+    if not database or not namespace:
+        raise CLIInputError("--database and --namespace must be non-empty")
+    if database != ":memory:":
+        parent = Path(database).expanduser().parent
+        if not parent.is_dir():
+            raise CLIInputError(f"database directory does not exist: {parent}")
+        database = str(Path(database).expanduser())
+    for stream in (stdin, stdout):
+        # MCP messages are UTF-8 JSON regardless of the console locale (Windows).
+        reconfigure = getattr(stream, "reconfigure", None)
+        if stream in (sys.stdin, sys.stdout) and reconfigure is not None:
+            reconfigure(encoding="utf-8", newline="\n")
+    serve_stdio(
+        database,
+        namespace=namespace,
+        allow_write=not args.read_only,
+        stdin=stdin,
+        stdout=stdout,
+    )
+    return EXIT_OK
+
+
+def _command_tools(args: argparse.Namespace, stdout: TextIO) -> int:
+    definitions = export_tools(args.format, include_write=not args.read_only)
+    print(json.dumps(definitions, ensure_ascii=False, indent=2), file=stdout)
+    return EXIT_OK
+
+
 def _error_message(error: BaseException) -> str:
     if isinstance(error, KeyError) and error.args:
         return str(error.args[0])
@@ -591,6 +663,10 @@ def main(
             return _command_check(args, output_stream)
         if args.command == "demo":
             return _command_demo(args, output_stream)
+        if args.command == "mcp":
+            return _command_mcp(args, input_stream, output_stream)
+        if args.command == "tools":
+            return _command_tools(args, output_stream)
         raise AssertionError(f"unhandled command: {args.command}")
     except (CLIInputError, BudgetTooSmallError, ValueError, TypeError) as error:
         message = _error_message(error)

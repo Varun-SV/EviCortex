@@ -20,6 +20,7 @@ than a tuned dense, hybrid, graph, agentic, or production RAG system. Start with
 | Install EviCortex and run a temporal-memory example | [Getting started](getting-started.md) |
 | Understand evidence, claims, time, projections, and capsules | [Core concepts](concepts.md) |
 | Look up public classes, methods, and provider options | [API guide](api-guide.md) |
+| Connect Claude, ChatGPT/Codex, Gemini, Grok, Kimi, DeepSeek or another LLM | [Use with any LLM](integrations.md) |
 | Reproduce tests and research checkpoints | [Benchmarking and reproducibility](benchmarking.md) |
 | Check current limitations, security boundaries, and common questions | [FAQ and limitations](faq.md) |
 

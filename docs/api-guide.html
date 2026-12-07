@@ -37,7 +37,7 @@
   <div class="mfoot"><a class="btn btn-p" href="../docs/getting-started.html"><span class="lbl">Get started</span></a><a class="btn btn-g" href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener"><span class="lbl">GitHub</span></a></div>
 </nav>
 <div class="docs-shell">
-<aside class="side glass" aria-label="Documentation"><h4>Start here</h4><a href="../docs/index.html">Overview</a><a href="../docs/getting-started.html">Getting started</a><a href="../docs/concepts.html">Core concepts</a><a href="../docs/api-guide.html" aria-current="page">API guide</a><a href="../docs/faq.html">FAQ and limitations</a><h4>Benchmarking</h4><a href="../docs/benchmarking.html">Benchmarking</a><a href="../docs/benchmark-contract.html">Benchmark contract</a><h4>Research notes</h4><a href="../docs/architecture.html">Architecture</a><a href="../docs/phase-b.html">Phase B plan</a><a href="../docs/phase-c.html">Phase C evaluation</a><a href="../docs/phase-d.html">Phase D protocol</a><a href="../docs/decisions/0001-local-first-python-sqlite.html">ADR 0001: Python + SQLite</a><h4>Results</h4><a href="../docs/results/prototype-a.html">Prototype A</a><a href="../docs/results/prototype-b-diagnostic.html">Prototype B diagnostic</a><a href="../docs/results/prototype-c-semantic-smoke.html">Prototype C smoke</a><a href="../docs/results/phase-d.html">Phase D: vs other systems</a></aside>
+<aside class="side glass" aria-label="Documentation"><h4>Start here</h4><a href="../docs/index.html">Overview</a><a href="../docs/getting-started.html">Getting started</a><a href="../docs/concepts.html">Core concepts</a><a href="../docs/api-guide.html" aria-current="page">API guide</a><a href="../docs/integrations.html">Use with any LLM</a><a href="../docs/faq.html">FAQ and limitations</a><h4>Benchmarking</h4><a href="../docs/benchmarking.html">Benchmarking</a><a href="../docs/benchmark-contract.html">Benchmark contract</a><h4>Research notes</h4><a href="../docs/architecture.html">Architecture</a><a href="../docs/phase-b.html">Phase B plan</a><a href="../docs/phase-c.html">Phase C evaluation</a><a href="../docs/phase-d.html">Phase D protocol</a><a href="../docs/equal-budget-protocol.html">Equal-budget protocol</a><a href="../docs/decisions/0001-local-first-python-sqlite.html">ADR 0001: Python + SQLite</a><h4>Results</h4><a href="../docs/results/prototype-a.html">Prototype A</a><a href="../docs/results/prototype-b-diagnostic.html">Prototype B diagnostic</a><a href="../docs/results/prototype-c-semantic-smoke.html">Prototype C smoke</a><a href="../docs/results/phase-d.html">Phase D: vs other systems</a></aside>
 <div class="side-scrim" aria-hidden="true"></div>
 <main id="main" class="article glass">
   <button class="menu-btn side-btn" type="button">☰ All docs</button>
@@ -191,7 +191,7 @@ state and is not a transaction-time <code>known_at</code> filter.</p>
 </tr>
 <tr>
 <td><code>episodes</code></td>
-<td>Exact-evidence excerpts, possibly marked as truncated</td>
+<td>Exact-evidence excerpts, focused on literal query matches where available</td>
 </tr>
 <tr>
 <td><code>conflicts</code></td>
@@ -223,6 +223,12 @@ state and is not a transaction-time <code>known_at</code> filter.</p>
 </tr>
 </tbody>
 </table>
+<p>When an episode is too long, recall selects a contiguous span around a region with the most
+distinct matching query terms, without rewriting the source. Ellipses and the <code>truncated</code> flag
+mark omitted text. If there is no literal match (for example, a semantic-only paraphrase),
+the excerpt uses the beginning of the episode. Use the linked evidence ID with <code>expand()</code> to
+inspect the complete text. A retrieved evidence ID is not a guarantee that its excerpt contains
+the answer.</p>
 <p>Retrieve an exact supporting record with:</p>
 <div class="codehilite codewrap"><pre><span></span><code><span class="n">memory</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">namespace</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">memory_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MemoryRecord</span>
 </code></pre></div>
@@ -367,7 +373,7 @@ often used by applications are exported from the package root. Common cases incl
 <p>Validate and log these failures without logging sensitive evidence content. See
 <a href="faq.html">FAQ and limitations</a> for security and deployment boundaries.</p></article>
   <p class="crumbs" style="margin-top:40px"><a href="https://github.com/Varun-SV/EviCortex/blob/main/docs/api-guide.md" target="_blank" rel="noopener">View this page’s source ↗</a></p>
-  <nav class="pager" aria-label="Previous and next"><a href="../docs/concepts.html"><small>Previous</small>Core concepts</a><a class="nx" href="../docs/faq.html"><small>Next</small>FAQ and limitations</a></nav>
+  <nav class="pager" aria-label="Previous and next"><a href="../docs/concepts.html"><small>Previous</small>Core concepts</a><a class="nx" href="../docs/integrations.html"><small>Next</small>Use with any LLM</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><h4>On this page</h4><ul><li><a href="#imports">Imports</a></li><li><a href="#open-and-close-a-store">Open and close a store</a></li><li><a href="#store-exact-evidence">Store exact evidence</a><ul><li><a href="#claiminput">ClaimInput</a></li></ul></li><li><a href="#extract-claims-before-storing">Extract claims before storing</a></li><li><a href="#recall-and-expand">Recall and expand</a></li><li><a href="#semantic-projection-lifecycle">Semantic projection lifecycle</a><ul><li><a href="#optional-dense-embeddings">Optional dense embeddings</a></li></ul></li><li><a href="#optional-reranking">Optional reranking</a></li><li><a href="#integrity-repair-diagnostics-and-purge">Integrity, repair, diagnostics, and purge</a></li><li><a href="#errors-and-validation">Errors and validation</a></li></ul></nav>
 </div>
@@ -377,7 +383,7 @@ often used by applications are exported from the package root. Common cases incl
       <a class="brand" href="../index.html"><span class="mk" aria-hidden="true"><i></i><i></i><i></i></span>EviCortex</a>
       <p>Evidence-preserving, temporal memory infrastructure for long-lived AI systems. Pre-alpha research software by Varun S V. MIT licence.</p>
     </div>
-    <ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/concepts.html">Core concepts</a></li><li><a href="../docs/api-guide.html">API guide</a></li></ul>
+    <ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/concepts.html">Core concepts</a></li><li><a href="../docs/api-guide.html">API guide</a></li><li><a href="../docs/integrations.html">Use with any LLM</a></li></ul>
     <ul><li><a href="../docs/architecture.html">Architecture</a></li><li><a href="../docs/benchmarking.html">Benchmarking</a></li><li><a href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener">Source on GitHub</a></li></ul>
     <div class="big" aria-hidden="true">EviCortex</div>
   </div>

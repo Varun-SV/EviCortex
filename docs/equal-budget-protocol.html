@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equal-budget answer protocol (issue #8) · EviCortex docs</title>
+<meta name="description" content="EviCortex documentation: Equal-budget answer protocol (issue #8)">
+<meta name="theme-color" content="#04050d">
+<meta property="og:title" content="Equal-budget answer protocol (issue #8) · EviCortex docs">
+<meta property="og:description" content="EviCortex documentation: Equal-budget answer protocol (issue #8)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2304050d'/><circle cx='11' cy='12' r='4.5' fill='%23f6b84a'/><circle cx='22' cy='21' r='3.6' fill='none' stroke='%23ea6f95' stroke-width='1.8'/><circle cx='23' cy='8.5' r='2.4' fill='%23a9b1ff'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/ev.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body class="docs-page" data-root="../" data-scene="docs">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="ev-canvas" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="focus" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
+<header class="hdr">
+  <div class="bar">
+    <a class="brand" href="../index.html" aria-label="EviCortex home"><span class="mk" aria-hidden="true"><i></i><i></i><i></i></span>EviCortex</a>
+    <ul class="nav" id="nav"><li><a href="../index.html#how">How it works</a></li><li><a href="../index.html#results">Results</a></li><li><a href="../index.html#roadmap">Roadmap</a></li><li><a href="../docs/index.html" aria-current="page">Docs</a></li></ul>
+    <button class="search-btn" type="button" aria-label="Search the docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+    <button class="menu-btn" type="button" aria-controls="mnav" aria-expanded="false">Menu</button>
+    <a class="gh" href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <span class="prog" aria-hidden="true"></span>
+  </div>
+</header>
+<nav class="mnav" id="mnav" aria-label="Menu">
+  <ul><li style="--i:0"><a href="../index.html"><small>01</small>Home</a></li><li style="--i:1"><a href="../index.html#how"><small>02</small>How it works</a></li><li style="--i:2"><a href="../index.html#results"><small>03</small>Results</a></li><li style="--i:3"><a href="../index.html#roadmap"><small>04</small>Roadmap</a></li><li style="--i:4"><a href="../docs/index.html"><small>05</small>Docs</a></li></ul>
+  <div class="mfoot"><a class="btn btn-p" href="../docs/getting-started.html"><span class="lbl">Get started</span></a><a class="btn btn-g" href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener"><span class="lbl">GitHub</span></a></div>
+</nav>
+<div class="docs-shell">
+<aside class="side glass" aria-label="Documentation"><h4>Start here</h4><a href="../docs/index.html">Overview</a><a href="../docs/getting-started.html">Getting started</a><a href="../docs/concepts.html">Core concepts</a><a href="../docs/api-guide.html">API guide</a><a href="../docs/integrations.html">Use with any LLM</a><a href="../docs/faq.html">FAQ and limitations</a><h4>Benchmarking</h4><a href="../docs/benchmarking.html">Benchmarking</a><a href="../docs/benchmark-contract.html">Benchmark contract</a><h4>Research notes</h4><a href="../docs/architecture.html">Architecture</a><a href="../docs/phase-b.html">Phase B plan</a><a href="../docs/phase-c.html">Phase C evaluation</a><a href="../docs/phase-d.html">Phase D protocol</a><a href="../docs/equal-budget-protocol.html" aria-current="page">Equal-budget protocol</a><a href="../docs/decisions/0001-local-first-python-sqlite.html">ADR 0001: Python + SQLite</a><h4>Results</h4><a href="../docs/results/prototype-a.html">Prototype A</a><a href="../docs/results/prototype-b-diagnostic.html">Prototype B diagnostic</a><a href="../docs/results/prototype-c-semantic-smoke.html">Prototype C smoke</a><a href="../docs/results/phase-d.html">Phase D: vs other systems</a></aside>
+<div class="side-scrim" aria-hidden="true"></div>
+<main id="main" class="article glass">
+  <button class="menu-btn side-btn" type="button">☰ All docs</button>
+  <p class="crumbs"><a href="../docs/index.html">Docs</a> / Research notes</p>
+  <article class="prose"><h1 id="equal-budget-answer-protocol-issue-8" data-split>Equal-budget answer protocol (issue #8)</h1>
+<p>Status: the runner, shared reader, pinned offline chat reader, controls, scorer and
+paired statistics are implemented and covered by deterministic tests. No model run has
+been recorded yet, so there is no answer-quality result and no superiority claim.</p>
+<h2 id="question">Question<a class="hl" href="#question" aria-label="Link to this section">#</a></h2>
+<p>At the same exact reader-token input budget, with the same reader, does EviCortex
+evidence lead to more correct answers, grounded in the right evidence, than a metadata-aware hybrid
+chunk baseline?</p>
+<h2 id="what-each-case-runs">What each case runs<a class="hl" href="#what-each-case-runs" aria-label="Link to this section">#</a></h2>
+<p><code>python -m benchmarks.run_equal_budget</code> processes one protocol split of LongMemEval:</p>
+<ol>
+<li>The same label-free turn evidence (<code>EVIDENCE_UNIT_POLICY</code> from Phase C) goes into
+   EviCortex and the diagnostic hybrid comparator, each in a fresh store.</li>
+<li>Both systems get the same query, <code>as_of</code> boundary (the question date), candidate
+   limit and retrieval budget. The retrieval budget is at least the reader budget, so the
+   shared packer, not either system's own compiler, makes the final cut.</li>
+<li>Two controls are added: <strong>no memory</strong> (no evidence) and <strong>oracle</strong> (the annotated
+   answer turns, or every turn of the answer sessions when none is annotated). Labels are
+   used only to select the oracle control's evidence, and only turns dated at or before the
+   question date are eligible, the same boundary both retrievers apply.</li>
+<li><code>read_conditions</code> packs each ranked list as whole passages under one exact cap,
+   counted with the reader's own tokenizer over the fully rendered chat prompt, then
+   generates greedily with one reader. Every passage gets the same date prefix.</li>
+<li>A separate judge scores answers after generation.</li>
+</ol>
+<h2 id="metrics">Metrics<a class="hl" href="#metrics" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Answer accuracy</strong> on answerable questions.</li>
+<li><strong>Correct with gold session</strong> (session-level proxy): judged correct and any turn from a
+  gold session is in the packed context. A lucky guess next to an unrelated excerpt from the
+  right session still counts, so this is not support.</li>
+<li><strong>Correct with answer turn</strong> (turn-level proxy): judged correct and a packed passage comes
+  from a turn annotated <code>has_answer</code>. A hybrid chunk counts when it is part of that turn.
+  It is reported only for answerable cases with turn annotations, and labels are read only
+  after generation. This is still not a span-level or citation judgment of support; that
+  needs a citation judge before any "supported answer" claim.</li>
+<li><strong>Refusal precision and recall</strong> on <code>_abs</code> questions, and the false-refusal rate on
+  answerable ones. Abstention questions count as correct only when the reader refuses.</li>
+<li>Breakdown by question type, including <code>temporal-reasoning</code> and <code>knowledge-update</code>.</li>
+<li>Prompt tokens, passages in context, retrieval, ingestion and generation latency.</li>
+<li>EviCortex vs. hybrid paired comparison: accuracy difference, paired bootstrap 95% CI,
+  and an exact McNemar test over discordant questions.</li>
+</ul>
+<p>Reports contain question IDs and scores, not dataset text or generated answers. Pass
+<code>--include-answers</code> only for local debugging and don't publish that output.</p>
+<h2 id="judge">Judge<a class="hl" href="#judge" aria-label="Link to this section">#</a></h2>
+<p>The default judge is a lexical proxy (normalized containment, or token F1 &gt;= 0.5). It is
+not the official LongMemEval GPT-4o judge, and it under-credits paraphrased answers and
+temporal arithmetic. Any <code>AnswerJudge</code> callable can replace it; the report records the
+judge label.</p>
+<h2 id="freezing-and-splits">Freezing and splits<a class="hl" href="#freezing-and-splits" aria-label="Link to this section">#</a></h2>
+<p>The protocol file (<a href="https://github.com/Varun-SV/EviCortex/blob/main/benchmarks/protocols/equal-budget-v1.json" target="_blank" rel="noopener"><code>benchmarks/protocols/equal-budget-v1.json</code></a>)
+fixes the split salt, dev fraction (20%), budgets, candidate limits and hybrid
+configuration. Its SHA-256 is written into every report. Each question ID is assigned to
+<code>dev</code> or <code>heldout</code> by a salted hash, so the split does not depend on dataset order.</p>
+<ul>
+<li>Use <code>--split dev</code> freely to debug, pick the reader and budget, and calibrate refusal.</li>
+<li>Before the first held-out run, fill in <code>pins</code> (dataset logical SHA-256, reader
+  fingerprint, encoder identity), set <code>"frozen": true</code>, and commit the file. A dev run
+  prints the reader fingerprint and encoder identity to copy. The runner refuses
+  <code>--split heldout</code> unless the protocol is frozen and every pin matches the supplied
+  dataset, reader and encoder.</li>
+<li>The reader fingerprint is the SHA-256 of the reader's full canonical identity: model,
+  requested and resolved revision, local artifact digest, chat and prompt template hashes,
+  decoding settings (including <code>--max-new-tokens</code>), dtype, device and context window.
+  Changing any of them, or pointing the same path at new weights with a new digest, is a
+  different reader.</li>
+<li>Don't change a frozen protocol. Start <code>equal-budget-v2</code> instead and report both.</li>
+</ul>
+<h2 id="reproduction">Reproduction<a class="hl" href="#reproduction" aria-label="Link to this section">#</a></h2>
+<p>Requires the <code>local-transformers</code> extra and locally cached models; the runner forces
+<code>local_files_only</code>.</p>
+<div class="codehilite codewrap"><pre><span></span><code><span class="nv">$env:PYTHONPATH</span> <span class="p">=</span> <span class="s2">"src"</span>
+<span class="n">python</span> <span class="n">-m</span> <span class="n">benchmarks</span><span class="p">.</span><span class="n">run_equal_budget</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-protocol</span> <span class="n">benchmarks</span><span class="p">/</span><span class="n">protocols</span><span class="p">/</span><span class="n">equal-budget-v1</span><span class="p">.</span><span class="n">json</span> <span class="p">-</span><span class="n">-split</span> <span class="n">dev</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-dataset</span> <span class="n">C</span><span class="p">:/</span><span class="n">data</span><span class="p">/</span><span class="n">longmemeval_s_cleaned</span><span class="p">.</span><span class="n">json</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-encoder</span> <span class="n">unsloth</span><span class="p">/</span><span class="n">bge-small-en-v1</span><span class="p">.</span><span class="n">5</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-encoder-revision</span> <span class="n">7382f1122c10708a1faa0bbe548674a14b1ffe7e</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-pooling</span> <span class="nb">cls </span><span class="p">`</span>
+  <span class="p">-</span><span class="n">-query-prefix</span><span class="p">=</span><span class="s2">"Represent this sentence for searching relevant passages: "</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-document-prefix</span><span class="p">=</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-reader</span> <span class="p">&lt;</span><span class="n">org</span><span class="p">/</span><span class="n">instruct-model</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-reader-revision</span> <span class="p">&lt;</span><span class="n">40-char</span> <span class="n">commit</span><span class="p">&gt;</span> <span class="p">`</span>
+  <span class="p">-</span><span class="n">-case-limit</span> <span class="n">10</span> <span class="p">-</span><span class="n">-output</span> <span class="n">equal-budget-dev</span><span class="p">.</span><span class="n">json</span>
+</code></pre></div>
+
+<h2 id="known-limits">Known limits<a class="hl" href="#known-limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Ingestion is still per turn. The issue's compute checkpoint applies: profile on a fixed
+  sample before starting the full held-out split on CPU.</li>
+<li>One reader, one budget and greedy decoding per protocol. Budget sweeps need separate
+  frozen protocols.</li>
+<li>The hybrid comparator is the repository's diagnostic baseline, not an external system.</li>
+</ul></article>
+  <p class="crumbs" style="margin-top:40px"><a href="https://github.com/Varun-SV/EviCortex/blob/main/docs/equal-budget-protocol.md" target="_blank" rel="noopener">View this page’s source ↗</a></p>
+  <nav class="pager" aria-label="Previous and next"><a href="../docs/phase-d.html"><small>Previous</small>Phase D protocol</a><a class="nx" href="../docs/decisions/0001-local-first-python-sqlite.html"><small>Next</small>ADR 0001: Python + SQLite</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h4>On this page</h4><ul><li><a href="#question">Question</a></li><li><a href="#what-each-case-runs">What each case runs</a></li><li><a href="#metrics">Metrics</a></li><li><a href="#judge">Judge</a></li><li><a href="#freezing-and-splits">Freezing and splits</a></li><li><a href="#reproduction">Reproduction</a></li><li><a href="#known-limits">Known limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../index.html"><span class="mk" aria-hidden="true"><i></i><i></i><i></i></span>EviCortex</a>
+      <p>Evidence-preserving, temporal memory infrastructure for long-lived AI systems. Pre-alpha research software by Varun S V. MIT licence.</p>
+    </div>
+    <ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/concepts.html">Core concepts</a></li><li><a href="../docs/api-guide.html">API guide</a></li><li><a href="../docs/integrations.html">Use with any LLM</a></li></ul>
+    <ul><li><a href="../docs/architecture.html">Architecture</a></li><li><a href="../docs/benchmarking.html">Benchmarking</a></li><li><a href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener">Source on GitHub</a></li></ul>
+    <div class="big" aria-hidden="true">EviCortex</div>
+  </div>
+</footer>
+<div class="search" role="dialog" aria-modal="true" aria-label="Search documentation">
+  <div class="box glass"><input type="search" placeholder="Search the docs…" aria-label="Search the docs"><ul></ul></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/ev-ui.js"></script>
+<script type="module" src="../assets/ev-scene.js"></script>
+</body>
+</html>

@@ -76,7 +76,8 @@ python examples/phase_b_diagnostic.py
 The `evicortex demo` command runs offline against a temporary database and shows a
 correction, current recall, historical recall, stable evidence IDs, and exact evidence
 expansion. `evicortex --help` lists the `remember`, `recall`, `expand` and `check`
-commands, all of which can emit JSON with `--json`.
+commands, all of which can emit JSON with `--json`, plus `mcp` and `tools` for
+[connecting an LLM](docs/integrations.md).
 
 The public API stores exact evidence plus optional structured claims, then returns a compact
 prompt payload under a hard estimated-token budget:
@@ -101,12 +102,45 @@ with EviCortex.open("memory.db") as memory:
     print(memory.expand(namespace="assistant/user-1", memory_id=record.id).content)
 ```
 
+## Use it with any LLM
+
+EviCortex is model-agnostic. It ships two ways to give any model a long-term memory with
+the same four tools (`memory_recall`, `memory_expand`, `memory_remember`, `memory_stats`):
+
+- **An MCP server**, for Claude Desktop and Claude Code, OpenAI Codex, Gemini CLI, Kimi
+  Code, Cursor, VS Code and other Model Context Protocol hosts:
+
+  ```bash
+  claude mcp add evicortex -- evicortex mcp --database ~/.evicortex/memory.db --namespace me
+  codex mcp add evicortex -- evicortex mcp --database ~/.evicortex/memory.db --namespace me
+  ```
+
+- **Ready tool definitions** for function-calling APIs: OpenAI-format tools work with
+  OpenAI, xAI Grok, DeepSeek, Moonshot Kimi, Mistral, Groq, OpenRouter and Ollama, and
+  there are Anthropic (Claude) and Gemini formats too:
+
+  ```python
+  from evicortex import MemoryToolkit
+
+  with MemoryToolkit.open("memory.db", namespace="assistant/me") as memory:
+      tools = memory.tools("openai")   # or "anthropic", "gemini", "openai-responses"
+      # ...send tools to the model, then for each tool call:
+      result = memory.call_json(call.function.name, call.function.arguments)
+  ```
+
+The namespace is fixed by your application, never by the model, and `--read-only` /
+`allow_write=False` removes the write tool. Setup for each app and provider is in
+[Use EviCortex with any LLM](docs/integrations.md), with runnable scripts in
+[examples/integrations](examples/integrations). These integrations make EviCortex easy
+to plug in; they do not change the benchmark results below.
+
 ## Project documents
 
 - [Documentation home](docs/index.md)
 - [Getting started](docs/getting-started.md)
 - [Core concepts](docs/concepts.md)
 - [API guide](docs/api-guide.md)
+- [Use EviCortex with any LLM](docs/integrations.md)
 - [Benchmarking guide](docs/benchmarking.md)
 - [Frequently asked questions](docs/faq.md)
 - [Architecture and invariants](docs/architecture.md)
