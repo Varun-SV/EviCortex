@@ -90,6 +90,22 @@ jobs:
           python -m venv .release-venv
           .release-venv/bin/python -m pip install --no-deps "${wheels[0]}"
           (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/.release-venv/bin/python" -c "import evicortex")
+          .release-venv/bin/evicortex demo --json --budget-tokens 320 > release-demo.json
+          .release-venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("release-demo.json").read_text(encoding="utf-8"))
+          assert payload["command"] == "demo"
+          assert payload["demonstrates"]["current_value"] == "dark"
+          assert payload["demonstrates"]["historical_value"] == "light"
+          assert payload["demonstrates"]["exact_expansion"] is True
+          # demonstrates.* is fixed in _populate_demo; check what recall returned.
+          assert payload["current"]["facts"][0]["value"] == "dark", payload["current"]
+          assert payload["historical"]["facts"][0]["value"] == "light", payload["historical"]
+          assert payload["expanded"]["id"] in payload["current"]["evidence_ids"]
+          assert payload["expanded"]["content"] == "Ada switched to the dark interface theme."
+          PY
           .release-venv/bin/python - <<'PY'
           import hashlib
           from pathlib import Path
