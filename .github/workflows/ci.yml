@@ -179,6 +179,11 @@ jobs:
           assert payload["demonstrates"]["current_value"] == "dark"
           assert payload["demonstrates"]["historical_value"] == "light"
           assert payload["demonstrates"]["exact_expansion"] is True
+          # demonstrates.* is fixed in _populate_demo; check what recall returned.
+          assert payload["current"]["facts"][0]["value"] == "dark", payload["current"]
+          assert payload["historical"]["facts"][0]["value"] == "light", payload["historical"]
+          assert payload["expanded"]["id"] in payload["current"]["evidence_ids"]
+          assert payload["expanded"]["content"] == "Ada switched to the dark interface theme."
           PY
 
       - name: Upload distributions
