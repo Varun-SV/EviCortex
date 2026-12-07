@@ -210,6 +210,47 @@ class EviCortexEngineTests(unittest.TestCase):
         self.assertGreater(raised.exception.minimum_tokens, 1)
         self.assertIn("at least", str(raised.exception))
 
+    def test_recall_exposes_relevant_evidence_under_tight_budgets(self) -> None:
+        namespace = "excerpt/user"
+        content = (
+            ("Routine notes. " * 100)
+            + "The lighthouse access code is ORBIT-7. "
+            + ("Routine notes. " * 50)
+        )
+        record = self.memory.remember(namespace=namespace, content=content)
+        for budget in (70, 90, 128, 256, 512):
+            with self.subTest(budget=budget):
+                capsule = self.memory.recall(
+                    namespace=namespace,
+                    query="What is the lighthouse access code?",
+                    budget_tokens=budget,
+                )
+                self.assertEqual(capsule.evidence_ids, (record.id,))
+                episode = capsule.episodes[0]
+                self.assertIn("ORBIT-7", episode.excerpt)
+                self.assertTrue(episode.truncated)
+                self.assertTrue(episode.excerpt.startswith("…"))
+                self.assertIn(episode.excerpt.strip("…"), content)
+                self.assertLessEqual(capsule.estimated_tokens, budget)
+        self.assertEqual(
+            self.memory.expand(namespace=namespace, memory_id=record.id).content,
+            content,
+        )
+
+    def test_recall_prefers_cluster_of_distinct_query_terms(self) -> None:
+        namespace = "excerpt/cluster"
+        self.memory.remember(
+            namespace=namespace,
+            content=("Lighthouse. " * 85) + "Lighthouse permit category is AZURE.",
+        )
+        capsule = self.memory.recall(
+            namespace=namespace,
+            query="Which lighthouse permit category?",
+            budget_tokens=110,
+        )
+        self.assertIn("AZURE", capsule.episodes[0].excerpt)
+        self.assertLessEqual(capsule.estimated_tokens, 110)
+
     def test_recall_is_deterministic_and_every_candidate_has_a_trace(self) -> None:
         self.memory.remember(
             namespace="determinism/user",
