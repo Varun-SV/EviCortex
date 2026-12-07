@@ -176,7 +176,7 @@ Important `MemoryCapsule` members are:
 | Member | Purpose |
 | --- | --- |
 | `facts` | Compact structured claims with evidence IDs and score reasons |
-| `episodes` | Exact-evidence excerpts, possibly marked as truncated |
+| `episodes` | Exact-evidence excerpts, focused on literal query matches where available |
 | `conflicts` | Competing claim values retained for the reader |
 | `evidence_ids` | Sorted unique IDs supporting packed facts and episodes |
 | `omitted_count` | Candidates not included in the hard estimated-token budget |
@@ -184,6 +184,13 @@ Important `MemoryCapsule` members are:
 | `diagnostics` | Non-prompt operational facts, including optional-channel state |
 | `estimated_tokens` | Deterministic estimate of `to_prompt()` |
 | `to_prompt()` | Stable compact JSON for a downstream model |
+
+When an episode is too long, recall selects a contiguous span around a region with the most
+distinct matching query terms, without rewriting the source. Ellipses and the `truncated` flag
+mark omitted text. If there is no literal match (for example, a semantic-only paraphrase),
+the excerpt uses the beginning of the episode. Use the linked evidence ID with `expand()` to
+inspect the complete text. A retrieved evidence ID is not a guarantee that its excerpt contains
+the answer.
 
 Retrieve an exact supporting record with:
 

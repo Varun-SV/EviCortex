@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
@@ -66,6 +66,10 @@ _DIAGNOSTIC_STOP_WORDS = frozenset(
         "who",
         "with",
     }
+)
+_EXCERPT_STOP_WORDS = frozenset(
+    {"are", "can", "does", "have", "how", "is", "it", "me", "my", "please",
+     "tell", "there", "this", "were", "will", "you", "your"}
 )
 _QUERY_NEGATION_WORDS = frozenset(
     {"not", "no", "without", "excluding", "except"}
@@ -276,6 +280,8 @@ class _Candidate:
     candidate_type: Literal["fact", "episode"]
     item: CapsuleFact | CapsuleEpisode
     reasons: list[ScoreReason] = field(default_factory=list)
+    episode_content: str | None = None
+    episode_anchor: int = 0
 
     @property
     def score(self) -> float:
@@ -378,10 +384,58 @@ def _to_fact(hit: Any) -> CapsuleFact:
     )
 
 
+def _episode_content(hit: Any) -> str:
+    return str(_get(_unwrap_hit(hit, "episode"), "content", "text", default=""))
+
+
+def _episode_anchor(content: str, positive_terms: frozenset[str]) -> int:
+    """Prefer more distinct query terms, then a tighter span, then source order."""
+    terms = positive_terms - _EXCERPT_STOP_WORDS
+    if not terms:
+        return 0
+    matches = [
+        (match.start(), match.end(), term)
+        for match in _DIAGNOSTIC_TOKEN_RE.finditer(content)
+        if (term := match.group().casefold()) in terms
+    ]
+    coverage: Counter[str] = Counter()
+    best = (0, 0)
+    anchor = 0
+    stop = 0
+    # An excerpt reserves a quarter of its width for preceding context.
+    lookahead = _MAX_EPISODE_EXCERPT_CHARS * 3 // 4
+    for index, (start, _, term) in enumerate(matches):
+        while stop < len(matches) and matches[stop][1] <= start + lookahead:
+            coverage[matches[stop][2]] += 1
+            stop += 1
+        if stop > index:
+            score = (len(coverage), start - matches[stop - 1][1])
+            if score > best:
+                best = score
+                anchor = start
+            coverage[term] -= 1
+            if not coverage[term]:
+                del coverage[term]
+        else:
+            stop = index + 1
+    return anchor
+
+
+def _episode_excerpt(content: str, width: int, anchor: int) -> tuple[str, bool]:
+    """Select a contiguous original span and mark its omitted edges."""
+    if len(content) <= width:
+        return content, False
+    start = min(max(0, anchor - width // 4), len(content) - width)
+    end = start + width
+    prefix = "…" if start else ""
+    suffix = "…" if end < len(content) else ""
+    return prefix + content[start:end] + suffix, True
+
+
 def _to_episode(hit: Any) -> CapsuleEpisode:
     record = _unwrap_hit(hit, "episode")
     memory_id = str(_get(record, "memory_id", "id"))
-    content = str(_get(record, "content", "text", default=""))
+    content = _episode_content(hit)
     excerpt = content[:_MAX_EPISODE_EXCERPT_CHARS]
     truncated = len(excerpt) != len(content)
     if truncated:
@@ -1129,6 +1183,17 @@ class DeterministicRetriever:
             elif fact.status.casefold() == "superseded":
                 candidate.item = replace(fact, status="active")
 
+        for candidate in candidates.values():
+            episode = candidate.item
+            content = candidate.episode_content
+            if not isinstance(episode, CapsuleEpisode) or content is None:
+                continue
+            candidate.episode_anchor = _episode_anchor(content, positive_terms)
+            excerpt, truncated = _episode_excerpt(
+                content, _MAX_EPISODE_EXCERPT_CHARS, candidate.episode_anchor
+            )
+            candidate.item = replace(episode, excerpt=excerpt, truncated=truncated)
+
         deduplicated = self._deduplicate(candidates.values())
         ranked = sorted(deduplicated, key=_candidate_sort_key)
         ranked = self._rerank(normalized_query, ranked)
@@ -1490,6 +1555,9 @@ class DeterministicRetriever:
                     stable_id=stable_id,
                     candidate_type=candidate_type,
                     item=item,
+                    episode_content=(
+                        _episode_content(hit) if candidate_type == "episode" else None
+                    ),
                 ),
             )
             candidate.reasons.append(
@@ -1536,6 +1604,9 @@ class DeterministicRetriever:
                     stable_id=stable_id,
                     candidate_type=candidate_type,
                     item=item,
+                    episode_content=(
+                        _episode_content(hit) if candidate_type == "episode" else None
+                    ),
                 ),
             )
             candidate.reasons.append(
@@ -1745,6 +1816,8 @@ class DeterministicRetriever:
                 selected_episodes,
                 episode,
                 total,
+                content=candidate.episode_content,
+                anchor=candidate.episode_anchor,
             )
             if fitted is None:
                 decisions[("episode", episode.memory_id)] = (False, "budget")
@@ -1814,6 +1887,9 @@ class DeterministicRetriever:
         episodes: Sequence[CapsuleEpisode],
         episode: CapsuleEpisode,
         total_candidates: int,
+        *,
+        content: str | None,
+        anchor: int,
     ) -> CapsuleEpisode | None:
         proposed = self._capsule_for_selection(
             namespace,
@@ -1827,17 +1903,14 @@ class DeterministicRetriever:
         if proposed.estimated_tokens <= budget_tokens:
             return episode
 
-        raw_excerpt = episode.excerpt.rstrip("…")
+        raw_excerpt = content if content is not None else episode.excerpt
         low = _MIN_TRUNCATED_EXCERPT_CHARS
-        high = len(raw_excerpt)
+        high = min(_MAX_EPISODE_EXCERPT_CHARS, len(raw_excerpt))
         fitted: CapsuleEpisode | None = None
         while low <= high:
             midpoint = (low + high) // 2
-            shortened = replace(
-                episode,
-                excerpt=raw_excerpt[:midpoint].rstrip() + "…",
-                truncated=True,
-            )
+            excerpt, truncated = _episode_excerpt(raw_excerpt, midpoint, anchor)
+            shortened = replace(episode, excerpt=excerpt, truncated=truncated)
             proposed = self._capsule_for_selection(
                 namespace,
                 query,
