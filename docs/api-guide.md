@@ -5,7 +5,7 @@ title: "API guide"
 
 # API guide
 
-This guide covers the public embedded-library API implemented in `evicortex` 0.3.0a0. The
+This guide covers the public embedded-library API implemented in `evicortex` 0.3.0. The
 project is pre-alpha; pin a commit and review changes before upgrading an integration.
 
 ## Imports

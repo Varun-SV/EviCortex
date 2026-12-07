@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EviCortex · evidence-preserving temporal memory</title>
-<meta name="description" content="A local-first memory kernel for long-lived AI systems: keep every observation, pack only what is still true.">
+<meta name="description" content="Local memory for AI assistants: keep original evidence, find what was valid at the requested date, and return sources in a small context packet.">
 <meta name="theme-color" content="#04050d">
 <meta property="og:title" content="EviCortex · evidence-preserving temporal memory">
-<meta property="og:description" content="A local-first memory kernel for long-lived AI systems: keep every observation, pack only what is still true.">
+<meta property="og:description" content="Local memory for AI assistants: keep original evidence, find what was valid at the requested date, and return sources in a small context packet.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2304050d'/><circle cx='11' cy='12' r='4.5' fill='%23f6b84a'/><circle cx='22' cy='21' r='3.6' fill='none' stroke='%23ea6f95' stroke-width='1.8'/><circle cx='23' cy='8.5' r='2.4' fill='%23a9b1ff'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,11 +41,11 @@
 <section class="hero" id="top" data-mode="hero" aria-labelledby="hero-title">
   <div class="wrap"><div class="scrim">
     <p class="status"><i aria-hidden="true"></i>Open-source research kernel · pre-alpha</p>
-    <h1 class="display" id="hero-title" data-split data-hero>Remember everything. <span class="serif">Pack only what is still true.</span></h1>
-    <p class="lead" data-reveal>EviCortex is a local-first Python memory kernel for long-lived AI systems. It keeps <strong>every observation exactly as recorded</strong>, tracks which claims a newer one has replaced, and compiles a cited context capsule under a hard token budget.</p>
+    <h1 class="display" id="hero-title" data-split data-hero>Memory for AI assistants <span class="serif">that can show its sources.</span></h1>
+    <p class="lead" data-reveal>When someone changes a preference, an assistant should use the new one without forgetting the old one. EviCortex stores the original evidence locally and, for claims you record as updates, returns <strong>what was valid for the date you asked about</strong>, with sources, in a small context packet.</p>
     <div class="cta" data-reveal data-stagger>
       <a class="btn btn-p" data-magnetic href="docs/getting-started.html"><span class="lbl">Get started</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="btn btn-g" data-magnetic href="#story"><span class="lbl">See it work</span></a>
+      <a class="btn btn-g" data-magnetic href="#story"><span class="lbl">See an example</span></a>
     </div>
   </div></div>
   <div class="hero-meta glass" aria-hidden="true">
@@ -150,8 +150,19 @@
 <section class="sec" id="results" data-mode="overview" aria-labelledby="results-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow" data-scramble>Interim results · cutoff 25 Oct 2026</p>
-      <h2 class="h2" id="results-title" data-split>Stale evidence stays out. <span class="serif">Clean coverage at 4k.</span></h2>
+      <p class="eyebrow" data-scramble>Research results</p>
+      <h2 class="h2" id="results-title" data-split>More answer text <span class="serif">in a short context.</span></h2>
+      <p class="lead">At 128 estimated tokens, focused excerpts kept the literal answer in view for <strong>46 of 185 eligible questions</strong>, up from 11. That is an improvement in what the reader gets to see, not a score for what it answers.</p>
+    </div>
+    <figure class="chart glass">
+      <img src="assets/longmemeval-excerpt-visibility.svg" width="650" height="348" alt="Literal answer preserved out of 185 cases: at 128 tokens, 11 before and 46 after; at 256, 57 and 70; at 512, 79 and 92." style="display:block;width:100%;height:auto;max-width:650px;margin-inline:auto">
+      <figcaption class="sub">Before/after EviCortex on the pinned 500-question LongMemEval-S dataset. This metric covers only the 185 of 470 answerable cases with literal answers in annotated turns, using lexical retrieval. No reader or RAG comparator was used; one case was lost at 128 tokens. <a href="docs/results/longmemeval-s-excerpts.html">Methods and raw counts</a>.</figcaption>
+    </figure>
+    <div class="note glass" role="note"><span class="i" aria-hidden="true">i</span><span><strong>Answer quality is still an open question.</strong> The <a href="docs/results/phase-d.html">earlier reader study</a>, run before this change, found EviCortex comparable to Mem0 and RAG on LoCoMo at 4,000 tokens, behind them at 1,000 tokens, and behind dense RAG on the LongMemEval-S sample. The <a href="docs/equal-budget-protocol.html">new equal-budget protocol</a> tests the current system separately.</span></div>
+    <div class="sec-head">
+      <p class="eyebrow">Earlier diagnostics · authored corpus · cutoff 25 Oct 2026</p>
+      <h3 class="h2">Source-ID coverage</h3>
+      <p class="lead">These ran on a corpus written for the project, not a public benchmark, and before the excerpt change above.</p>
     </div>
     <div class="figs">
       <div class="fig glass rose" data-reveal>
@@ -234,7 +245,7 @@
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow" data-scramble>Methodology</p>
-      <h2 class="h2" id="method-title" data-split>How these numbers <span class="serif">were measured.</span></h2>
+      <h2 class="h2" id="method-title" data-split>How the source-ID numbers <span class="serif">were measured.</span></h2>
     </div>
     <div class="method" data-reveal data-stagger>
       <dl class="glass">
@@ -250,7 +261,7 @@
         <div><b>Mean source-ID recall</b><p>The average share of a query’s gold source IDs present in the packed context.</p></div>
         <div><b>All gold and no forbidden IDs</b><p>The share of queries whose context holds every gold source and none marked forbidden.</p></div>
         <div><b>Stale-reference inclusion</b><p>On knowledge-update queries, the share whose context includes a source a later update superseded.</p></div>
-        <div class="nm-list"><b>Not measured here</b><ul><li>Answer accuracy with a shared reader model</li><li>The official LongMemEval-S dataset</li><li>Any comparison with Mem0, Graphiti or HippoRAG 2</li></ul></div>
+        <div class="nm-list"><b>Not measured by these diagnostics</b><ul><li>Answer accuracy with a shared reader model</li><li>The official LongMemEval-S dataset (see the excerpt diagnostic above)</li><li>Any comparison with Mem0 (see the earlier reader study), Graphiti or HippoRAG 2</li></ul></div>
       </div>
     </div>
   </div>

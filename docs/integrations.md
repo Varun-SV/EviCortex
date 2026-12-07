@@ -27,8 +27,9 @@ Both routes expose the same four tools:
 | `memory_stats` | Count stored evidence and claims and run the integrity check. |
 
 > **What to expect.** These integrations make EviCortex easy to plug in; they do not by
-> themselves make answers better. In the [Phase D comparison](results/phase-d.md)
-> EviCortex matched but did not beat dense RAG and Mem0. Its strengths today are exact,
+> themselves make answers better. In the earlier [Phase D comparison](results/phase-d.md)
+> EviCortex was comparable to Mem0 and RAG at a 4,000-token budget and behind them at
+> smaller budgets; no answer-level win is claimed. Its strengths today are exact,
 > citable evidence, history-aware facts, a hard token budget and no LLM calls at
 > ingestion. Recall is keyword-based unless you configure an embedder in Python.
 

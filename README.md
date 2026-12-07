@@ -5,20 +5,43 @@
 [![CI](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml) ·
 [![License: MIT](https://img.shields.io/badge/License-MIT-57d9a3.svg)](LICENSE)
 
-Evidence-preserving, temporal memory infrastructure for long-lived AI systems.
+**Give an AI assistant memory it can cite, even when facts change.**
 
-> **Project status:** pre-alpha research software. The kernel is executable and tested.
-> In the first answer-level comparison on public data, EviCortex matched but did not beat
-> dense RAG and Mem0; the central comparative hypothesis is not supported so far.
+A chat history can contain “I prefer light mode” and, months later, “I switched to dark.”
+EviCortex keeps both observations and, when the change is recorded as a claim that
+supersedes the old one, returns the preference that was valid on the date you ask about. The LLM gets a compact context packet with evidence IDs it can use
+to fetch the original text. The memory runs locally in Python and SQLite.
 
-EviCortex is exploring a narrower, testable claim than “memory that replaces RAG”:
+**Research question:** Can that design preserve more of the right evidence in a smaller
+prompt than chunk retrieval, without hurting answer accuracy? **That is not proven yet.**
 
-> Can a lossless, temporal, associative memory retrieve the right evidence with fewer
-> context tokens than fixed-chunk RAG as information changes and grows?
+> **Project status:** pre-alpha research software. The kernel is executable and tested, but
+> no result so far shows EviCortex answering better than RAG or Mem0.
 
-The project is inspired by biological *principles*—durable records, multiple memory
-systems, consolidation, associative recall, and temporary working representations—not
-by a claim that human memories are literally stored in DNA.
+## What we measured
+
+In a before/after [LongMemEval-S diagnostic](docs/results/longmemeval-s-excerpts.md),
+query-focused excerpts kept the literal answer inside more short context packets. The
+same lexical retrieval (no semantic channel) ran on all **500 questions**. The table
+scores only the **185** of 470 answerable cases whose literal reference answer appeared
+in an annotated evidence turn; paraphrased or derived answers are not scored.
+
+![Grouped bars of literal-answer visibility: 11 to 46 at 128 tokens, 57 to 70 at 256, and 79 to 92 at 512.](assets/longmemeval-excerpt-visibility.svg)
+
+| Estimated token cap | Before | With query-focused excerpts | Gained / lost |
+| ---: | ---: | ---: | ---: |
+| **128** | 11 / 185 | **46 / 185** | 36 / 1 |
+| 256 | 57 / 185 | **70 / 185** | 13 / 0 |
+| 512 | 79 / 185 | **92 / 185** | 13 / 0 |
+
+This measures whether the answer text survived packing, **not** whether an LLM answered
+correctly. It compares two EviCortex versions, not EviCortex against RAG. All 500 cases
+met every token cap. Gold-session visibility and abstention behavior did not change.
+
+An [earlier answer-level study](docs/results/phase-d.md), run before the excerpt change,
+found EviCortex comparable to Mem0 and RAG on LoCoMo at 4,000 tokens, behind Mem0 and
+dense RAG at 1,000 tokens, and behind dense RAG on its LongMemEval-S sample. The [equal-budget reader benchmark](docs/equal-budget-protocol.md)
+is the next test of the current system; no held-out answer result is claimed.
 
 ## Proposed architecture
 
@@ -38,8 +61,8 @@ deterministic kernel, durable extraction/embedding projections, two controlled c
 an offline pinned dense-encoder adapter, and a strict LongMemEval retrieval runner. The real
 encoder has passed a tiny local semantic smoke. The full official LongMemEval-S release
 now imports, and a [lexical excerpt diagnostic](docs/results/longmemeval-s-excerpts.md)
-shows improved literal evidence visibility. The full semantic comparison, shared reader,
-calibrated abstention, and ANN scale gates remain open.
+shows improved literal evidence visibility. The shared-reader runner is implemented;
+held-out answer evaluation, calibrated abstention, and ANN scale gates remain open.
 
 ## Initial scope
 
@@ -132,7 +155,7 @@ The namespace is fixed by your application, never by the model, and `--read-only
 `allow_write=False` removes the write tool. Setup for each app and provider is in
 [Use EviCortex with any LLM](docs/integrations.md), with runnable scripts in
 [examples/integrations](examples/integrations). These integrations make EviCortex easy
-to plug in; they do not change the benchmark results below.
+to plug in; they do not change the results in [What we measured](#what-we-measured).
 
 ## Project documents
 
@@ -153,6 +176,7 @@ to plug in; they do not change the benchmark results below.
 - [Phase C semantic smoke result](docs/results/prototype-c-semantic-smoke.md)
 - [Phase D protocol: answer-level comparison against other systems](docs/phase-d.md)
 - [Phase D result](docs/results/phase-d.md)
+- [Releasing and Zenodo archiving](docs/releasing.md)
 
 Contributions are welcome within the current research scope. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, report security issues as
@@ -194,6 +218,23 @@ trademark clearance; that remains a separate requirement before a commercial rel
 
 EviCortex stores both occurrence and recording time but does not yet expose a transaction-time
 `known_at` query. It should therefore not be described as fully bitemporal yet.
+
+## Citing EviCortex
+
+If you use EviCortex in your research, please cite it. GitHub's **Cite this repository**
+button (in the sidebar) gives APA and BibTeX entries generated from
+[`CITATION.cff`](CITATION.cff). Each tagged release is archived on Zenodo with a DOI; see
+[Releasing EviCortex](docs/releasing.md) for how releases and archives are produced.
+
+```bibtex
+@software{evicortex,
+  title   = {EviCortex: evidence-preserving temporal memory for LLM applications},
+  author  = {SV, Varun},
+  year    = {2026},
+  version = {0.3.0},
+  url     = {https://github.com/Varun-SV/EviCortex}
+}
+```
 
 ## Research anchors
 

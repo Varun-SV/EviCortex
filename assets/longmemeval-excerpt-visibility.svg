@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 348" role="img" aria-labelledby="title desc">
+<title id="title">Answer text kept in context on LongMemEval-S</title>
+<desc id="desc">Out of 185 literal-answer cases: at 128 estimated tokens, before 11 and with focused excerpts 46; at 256, 57 and 70; at 512, 79 and 92. Retrieval only, not answer accuracy.</desc>
+<style>.title,.label,.value,.muted{font-family:system-ui,sans-serif;fill:#eef1ff}.title{font-size:25px;font-weight:700}.label,.value{font-size:17px;font-weight:650}.muted{font-size:15px;fill:#bcc5dd}</style>
+<rect x=".5" y=".5" width="649" height="347" rx="18" fill="#101522" stroke="#313952"/>
+<text x="31" y="44" class="title">Answer text kept in context</text>
+<rect x="31" y="62" width="12" height="12" rx="3" fill="#a9b1ff"/><text x="51" y="73" class="muted">Before</text>
+<rect x="134" y="62" width="12" height="12" rx="3" fill="#f6b84a"/><text x="154" y="73" class="muted">Focused excerpts</text>
+<path d="M127 98v184" stroke="#293047"/><text x="127" y="303" text-anchor="middle" class="muted">0</text><path d="M254.5 98v184" stroke="#293047"/><text x="254.5" y="303" text-anchor="middle" class="muted">50</text><path d="M382 98v184" stroke="#293047"/><text x="382" y="303" text-anchor="middle" class="muted">100</text><path d="M509.5 98v184" stroke="#293047"/><text x="509.5" y="303" text-anchor="middle" class="muted">150</text><path d="M598.75 98v184" stroke="#293047"/><text x="598.75" y="303" text-anchor="middle" class="muted">185</text>
+<g><text x="31" y="134" class="label">128 tokens</text><rect x="127" y="107" width="28.05" height="16" rx="4" fill="#a9b1ff"/><text x="163.05" y="120" class="value">11</text><rect x="127" y="129" width="117.30" height="16" rx="4" fill="#f6b84a"/><text x="252.3" y="142" class="value">46</text></g>
+<g><text x="31" y="202" class="label">256 tokens</text><rect x="127" y="175" width="145.35" height="16" rx="4" fill="#a9b1ff"/><text x="280.35" y="188" class="value">57</text><rect x="127" y="197" width="178.50" height="16" rx="4" fill="#f6b84a"/><text x="313.5" y="210" class="value">70</text></g>
+<g><text x="31" y="270" class="label">512 tokens</text><rect x="127" y="243" width="201.45" height="16" rx="4" fill="#a9b1ff"/><text x="336.45" y="256" class="value">79</text><rect x="127" y="265" width="234.60" height="16" rx="4" fill="#f6b84a"/><text x="369.6" y="278" class="value">92</text></g>
+<text x="362.875" y="329" text-anchor="middle" class="muted">Literal-answer cases out of 185</text>
+</svg>
