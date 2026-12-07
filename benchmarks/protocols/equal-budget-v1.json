@@ -1,0 +1,22 @@
+{
+  "name": "equal-budget-v1",
+  "split_salt": "evicortex-issue-8-equal-budget-v1",
+  "dev_permille": 200,
+  "reader_prompt_token_budget": 1024,
+  "retrieval_budget_tokens": 4096,
+  "candidate_limit": 40,
+  "semantic_scan_cap": 4096,
+  "minimum_semantic_score": 0.05,
+  "hybrid_chunk_chars": [192, 576],
+  "hybrid_chunk_overlaps": [32, 96],
+  "hybrid_channel_limit": 80,
+  "hybrid_candidate_limit": 40,
+  "hybrid_max_exact_candidates": 100000,
+  "frozen": false,
+  "pins": {
+    "dataset_logical_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "reader_model": null,
+    "reader_revision": null,
+    "encoder_identity": null
+  }
+}
