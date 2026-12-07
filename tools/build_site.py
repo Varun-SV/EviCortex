@@ -37,6 +37,7 @@ DOCS = [
     ("results/prototype-b-diagnostic.md", "Results"),
     ("results/prototype-c-semantic-smoke.md", "Results"),
     ("results/phase-d.md", "Results"),
+    ("results/longmemeval-s-excerpts.md", "Results"),
 ]
 SHORT = {
     "index.md": "Overview", "getting-started.md": "Getting started", "concepts.md": "Core concepts",
@@ -45,6 +46,7 @@ SHORT = {
     "phase-b.md": "Phase B plan", "phase-c.md": "Phase C evaluation",
     "phase-d.md": "Phase D protocol", "results/phase-d.md": "Phase D: vs other systems",
     "equal-budget-protocol.md": "Equal-budget protocol",
+    "results/longmemeval-s-excerpts.md": "LongMemEval-S excerpt diagnostic",
     "decisions/0001-local-first-python-sqlite.md": "ADR 0001: Python + SQLite",
     "results/prototype-a.md": "Prototype A", "results/prototype-b-diagnostic.md": "Prototype B diagnostic",
     "results/prototype-c-semantic-smoke.md": "Prototype C smoke",
@@ -246,7 +248,7 @@ def main() -> None:
 
     landing = (ROOT / "tools" / "site" / "landing.html").read_text(encoding="utf-8").replace("{root}", "")
     (ROOT / "index.html").write_text(
-        shell("", "EviCortex · evidence-preserving temporal memory", "A local-first memory kernel for long-lived AI systems: keep every observation, pack only what is still true.", "landing", "hero", landing, ""),
+        shell("", "EviCortex · evidence-preserving temporal memory", "Local memory for AI assistants: keep original evidence, find what was valid at the requested date, and return sources in a small context packet.", "landing", "hero", landing, ""),
         encoding="utf-8")
     (ROOT / ".nojekyll").write_text("", encoding="utf-8")
     print(f"built index.html + {len(pages)} docs pages, {len(index)} search entries")
