@@ -22,6 +22,8 @@ The excerpt compiler made short context packets more useful in a before/after
 retrieval ran on all **500 questions**. The table scores the **185** cases whose
 literal reference answer appeared in an annotated evidence turn.
 
+![Grouped bars of literal-answer visibility: 11 to 46 at 128 tokens, 57 to 70 at 256, and 79 to 92 at 512.](assets/longmemeval-excerpt-visibility.svg)
+
 | Estimated token cap | Before | With query-focused excerpts | Gained / lost |
 | ---: | ---: | ---: | ---: |
 | **128** | 11 / 185 | **46 / 185** | 36 / 1 |
