@@ -8,19 +8,23 @@
 **Give an AI assistant memory it can cite, even when facts change.**
 
 A chat history can contain “I prefer light mode” and, months later, “I switched to dark.”
-EviCortex keeps both observations, but can return the preference that was valid on the
-date you ask about. The LLM gets a compact context packet with evidence IDs it can use
+EviCortex keeps both observations and, when the change is recorded as a claim that
+supersedes the old one, returns the preference that was valid on the date you ask about. The LLM gets a compact context packet with evidence IDs it can use
 to fetch the original text. The memory runs locally in Python and SQLite.
 
 **Research question:** Can that design preserve more of the right evidence in a smaller
 prompt than chunk retrieval, without hurting answer accuracy? **That is not proven yet.**
 
+> **Project status:** pre-alpha research software. The kernel is executable and tested, but
+> no result so far shows EviCortex answering better than RAG or Mem0.
+
 ## What we measured
 
-The excerpt compiler made short context packets more useful in a before/after
-[LongMemEval-S diagnostic](docs/results/longmemeval-s-excerpts.md). The same lexical
-retrieval ran on all **500 questions**. The table scores the **185** cases whose
-literal reference answer appeared in an annotated evidence turn.
+In a before/after [LongMemEval-S diagnostic](docs/results/longmemeval-s-excerpts.md),
+query-focused excerpts kept the literal answer inside more short context packets. The
+same lexical retrieval (no semantic channel) ran on all **500 questions**. The table
+scores only the **185** of 470 answerable cases whose literal reference answer appeared
+in an annotated evidence turn; paraphrased or derived answers are not scored.
 
 ![Grouped bars of literal-answer visibility: 11 to 46 at 128 tokens, 57 to 70 at 256, and 79 to 92 at 512.](assets/longmemeval-excerpt-visibility.svg)
 
@@ -32,11 +36,11 @@ literal reference answer appeared in an annotated evidence turn.
 
 This measures whether the answer text survived packing, **not** whether an LLM answered
 correctly. It compares two EviCortex versions, not EviCortex against RAG. All 500 cases
-met every token cap; abstention behavior did not improve.
+met every token cap. Gold-session visibility and abstention behavior did not change.
 
 An [earlier answer-level study](docs/results/phase-d.md), run before the excerpt change,
-found EviCortex comparable to several baselines on LoCoMo at 4,000 tokens and behind
-dense RAG on its LongMemEval-S sample. The [equal-budget reader benchmark](docs/equal-budget-protocol.md)
+found EviCortex comparable to Mem0 and RAG on LoCoMo at 4,000 tokens, behind Mem0 and
+dense RAG at 1,000 tokens, and behind dense RAG on its LongMemEval-S sample. The [equal-budget reader benchmark](docs/equal-budget-protocol.md)
 is the next test of the current system; no held-out answer result is claimed.
 
 ## Proposed architecture
