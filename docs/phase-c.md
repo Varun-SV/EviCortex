@@ -75,7 +75,8 @@ The machine-readable smoke report is
 - Batch semantic ingestion; the current per-turn path is correct but inefficient for the full
   500-question corpus on CPU.
 - Add a pinned cross-encoder adapter and compare no-reranker/top-16 reranker conditions.
-- Add a shared reader and exact reader-tokenizer accounting. Retrieval recall is not answer
+- Run the shared-reader answer comparison. The runner, controls and frozen-split rules are
+  in the [equal-budget protocol](equal-budget-protocol.md); retrieval recall is not answer
   correctness.
 - Add no-memory, full-history, oracle-evidence, dense-only, and official strong-retriever controls.
 - Calibrate unsupported-query refusal on a development split. Current score thresholds are not
