@@ -116,6 +116,14 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Stage curated release notes
+        if: hashFiles(format('docs/release-notes/{0}.md', github.ref_name)) != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-notes-${{ github.sha }}
+          path: docs/release-notes/${{ github.ref_name }}.md
+          retention-days: 1
+
   publish:
     name: Publish GitHub release
     needs: build
@@ -132,6 +140,13 @@ jobs:
         with:
           name: release-distributions-${{ github.sha }}
           path: dist
+
+      - name: Download curated release notes
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-notes-${{ github.sha }}
+          path: release-notes
 
       - name: Verify release checksums
         shell: bash
@@ -158,6 +173,11 @@ jobs:
             --generate-notes
             --title "EviCortex $GITHUB_REF_NAME"
           )
+          # Curated notes come first when docs/release-notes/<tag>.md exists on the
+          # tagged commit; GitHub's generated list of merged PRs is appended after them.
+          if [[ -f "release-notes/$GITHUB_REF_NAME.md" ]]; then
+            release_args+=(--notes-file "release-notes/$GITHUB_REF_NAME.md")
+          fi
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             release_args+=(--prerelease)
           fi
