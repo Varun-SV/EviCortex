@@ -43,10 +43,14 @@ when `.zenodo.json` exists, and keeping one source avoids the two drifting apart
 git switch main && git pull
 python tools/release.py prepare 0.3.0          # sets the version everywhere and today's date
 python tools/release.py check                  # CI runs the same check on every pull request
+# optional: write curated notes in docs/release-notes/v0.3.0.md
 git commit -am "Release 0.3.0"                 # merge this through a pull request as usual
 # after the release commit is on main:
 git tag -a v0.3.0 -m "EviCortex 0.3.0" && git push origin v0.3.0
 ```
+
+If `docs/release-notes/v<version>.md` exists on the tagged commit, its text opens the release
+notes and GitHub's generated list of merged pull requests follows it.
 
 The workflow publishes the GitHub Release a few minutes after the tag is pushed, and the
 Zenodo record usually appears shortly after that. If `CITATION.cff` changes in a way Zenodo
