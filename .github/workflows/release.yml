@@ -4,12 +4,22 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and attach files to, e.g. v0.3.0"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+env:
+  # The tag being released: the pushed tag, or the tag given to a manual run.
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,6 +37,7 @@ jobs:
       - name: Check out tagged source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Set up Python 3.12
@@ -56,7 +67,7 @@ jobs:
         shell: bash
         # Checks pyproject.toml, evicortex.__version__ and CITATION.cff agree with the tag,
         # so the Zenodo record created from this release carries the right version.
-        run: python tools/release.py check --tag "$GITHUB_REF_NAME" --github-output "$GITHUB_OUTPUT"
+        run: python tools/release.py check --tag "$RELEASE_TAG" --github-output "$GITHUB_OUTPUT"
 
       - name: Build wheel and source distribution
         run: python -m build --no-isolation
@@ -117,11 +128,11 @@ jobs:
           retention-days: 1
 
       - name: Stage curated release notes
-        if: hashFiles(format('docs/release-notes/{0}.md', github.ref_name)) != ''
+        if: hashFiles(format('docs/release-notes/{0}.md', env.RELEASE_TAG)) != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-notes-${{ github.sha }}
-          path: docs/release-notes/${{ github.ref_name }}.md
+          path: docs/release-notes/${{ env.RELEASE_TAG }}.md
           retention-days: 1
 
   publish:
@@ -152,31 +163,34 @@ jobs:
         shell: bash
         run: cd dist && sha256sum --check SHA256SUMS
 
-      - name: Create GitHub release from verified tag
+      - name: Create GitHub release or attach files to an existing one
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "::error::Release $GITHUB_REF_NAME already exists"
-            exit 1
+          files=(dist/*.whl dist/*.tar.gz dist/CITATION.cff dist/SHA256SUMS)
+
+          # A release made by hand on GitHub (which Zenodo archives) keeps its notes;
+          # this job only attaches the verified files to it.
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; attaching verified files."
+            gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+            exit 0
           fi
 
           release_args=(
-            release create "$GITHUB_REF_NAME"
-            dist/*.whl
-            dist/*.tar.gz
-            dist/CITATION.cff
-            dist/SHA256SUMS
+            release create "$RELEASE_TAG"
+            "${files[@]}"
             --verify-tag
             --generate-notes
-            --title "EviCortex $GITHUB_REF_NAME"
+            --title "EviCortex $RELEASE_TAG"
           )
           # Curated notes come first when docs/release-notes/<tag>.md exists on the
           # tagged commit; GitHub's generated list of merged PRs is appended after them.
-          if [[ -f "release-notes/$GITHUB_REF_NAME.md" ]]; then
-            release_args+=(--notes-file "release-notes/$GITHUB_REF_NAME.md")
+          if [[ -f "release-notes/$RELEASE_TAG.md" ]]; then
+            release_args+=(--notes-file "release-notes/$RELEASE_TAG.md")
           fi
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             release_args+=(--prerelease)

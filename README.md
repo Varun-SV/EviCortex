@@ -3,7 +3,8 @@
 [Website](https://varun-sv.github.io/EviCortex/) ·
 [Documentation](docs/index.md) ·
 [![CI](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Varun-SV/EviCortex/actions/workflows/ci.yml) ·
-[![License: MIT](https://img.shields.io/badge/License-MIT-57d9a3.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-57d9a3.svg)](LICENSE) ·
+[![DOI](https://zenodo.org/badge/1306940408.svg)](https://doi.org/10.5281/zenodo.24963227)
 
 **Give an AI assistant memory it can cite, even when facts change.**
 
@@ -223,7 +224,13 @@ EviCortex stores both occurrence and recording time but does not yet expose a tr
 
 If you use EviCortex in your research, please cite it. GitHub's **Cite this repository**
 button (in the sidebar) gives APA and BibTeX entries generated from
-[`CITATION.cff`](CITATION.cff). Each tagged release is archived on Zenodo with a DOI; see
+[`CITATION.cff`](CITATION.cff). Every tagged release is archived on Zenodo.
+
+- **All versions** (concept DOI, always resolves to the latest release):
+  [10.5281/zenodo.24963227](https://doi.org/10.5281/zenodo.24963227)
+- **Version 0.3.0:** [10.5281/zenodo.24963228](https://doi.org/10.5281/zenodo.24963228)
+
+Cite the concept DOI unless you need to pin the exact version you used. See
 [Releasing EviCortex](docs/releasing.md) for how releases and archives are produced.
 
 ```bibtex
@@ -231,7 +238,7 @@ button (in the sidebar) gives APA and BibTeX entries generated from
   title   = {EviCortex: evidence-preserving temporal memory for LLM applications},
   author  = {SV, Varun},
   year    = {2026},
-  version = {0.3.0},
+  doi     = {10.5281/zenodo.24963227},
   url     = {https://github.com/Varun-SV/EviCortex}
 }
 ```
