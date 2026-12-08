@@ -33,6 +33,19 @@ Versions with `a`, `b`, `rc` or `.dev` (for example `0.3.0a1`) are marked as pre
 4. Put the concept DOI in `CITATION.cff` (`doi:` field) and in the README badge, so people cite
    the project rather than one version unless they need to pin it.
 
+The setup is done. The concept DOI is
+[10.5281/zenodo.24963227](https://doi.org/10.5281/zenodo.24963227). Version DOIs: 0.3.0 is
+[10.5281/zenodo.24963228](https://doi.org/10.5281/zenodo.24963228). Add each new version DOI
+to `identifiers` in `CITATION.cff` and to the README after Zenodo archives the release.
+
+## If the release was created by hand
+
+Publishing a release from GitHub's web page also creates the tag. The workflow then sees that
+the release already exists, keeps its notes, and attaches the verified files to it. To attach
+files to an existing release again, run the **Release** workflow manually from the Actions tab
+with that tag (for example `v0.3.0`), or run
+`gh workflow run release.yml -f tag=v0.3.0`.
+
 Zenodo reads its record metadata (title, authors, abstract, keywords, licence, version) from
 `CITATION.cff`. There is deliberately no `.zenodo.json`: Zenodo ignores `CITATION.cff` completely
 when `.zenodo.json` exists, and keeping one source avoids the two drifting apart.

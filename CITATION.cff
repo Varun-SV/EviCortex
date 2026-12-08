@@ -16,6 +16,14 @@ authors:
   - given-names: Varun
     family-names: SV
     alias: Varun-SV
+doi: 10.5281/zenodo.24963227
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24963227
+    description: Concept DOI for all versions of EviCortex (resolves to the latest release).
+  - type: doi
+    value: 10.5281/zenodo.24963228
+    description: DOI of EviCortex 0.3.0.
 version: 0.3.0
 date-released: "2026-12-08"
 license: MIT
