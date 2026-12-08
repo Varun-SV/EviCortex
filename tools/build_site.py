@@ -24,6 +24,7 @@ DOCS = [
     ("getting-started.md", "Start here"),
     ("concepts.md", "Start here"),
     ("api-guide.md", "Start here"),
+    ("integrations.md", "Start here"),
     ("faq.md", "Start here"),
     ("benchmarking.md", "Benchmarking"),
     ("benchmark-contract.md", "Benchmarking"),
@@ -41,7 +42,7 @@ DOCS = [
 ]
 SHORT = {
     "index.md": "Overview", "getting-started.md": "Getting started", "concepts.md": "Core concepts",
-    "api-guide.md": "API guide", "faq.md": "FAQ and limitations", "benchmarking.md": "Benchmarking",
+    "api-guide.md": "API guide", "integrations.md": "Use with any LLM", "faq.md": "FAQ and limitations", "benchmarking.md": "Benchmarking",
     "benchmark-contract.md": "Benchmark contract", "architecture.md": "Architecture",
     "phase-b.md": "Phase B plan", "phase-c.md": "Phase C evaluation",
     "phase-d.md": "Phase D protocol", "results/phase-d.md": "Phase D: vs other systems",
@@ -110,7 +111,7 @@ def shell(root: str, title: str, desc: str, body_cls: str, mode: str, main: str,
       <a class="brand" href="{root}index.html"><span class="mk" aria-hidden="true"><i></i><i></i><i></i></span>EviCortex</a>
       <p>Evidence-preserving, temporal memory infrastructure for long-lived AI systems. Pre-alpha research software by Varun S V. MIT licence.</p>
     </div>
-    <ul><li><a href="{root}docs/getting-started.html">Getting started</a></li><li><a href="{root}docs/concepts.html">Core concepts</a></li><li><a href="{root}docs/api-guide.html">API guide</a></li></ul>
+    <ul><li><a href="{root}docs/getting-started.html">Getting started</a></li><li><a href="{root}docs/concepts.html">Core concepts</a></li><li><a href="{root}docs/api-guide.html">API guide</a></li><li><a href="{root}docs/integrations.html">Use with any LLM</a></li></ul>
     <ul><li><a href="{root}docs/architecture.html">Architecture</a></li><li><a href="{root}docs/benchmarking.html">Benchmarking</a></li><li><a href="{REPO}" target="_blank" rel="noopener">Source on GitHub</a></li></ul>
     <div class="big" aria-hidden="true">EviCortex</div>
   </div>

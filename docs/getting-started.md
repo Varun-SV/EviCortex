@@ -173,6 +173,8 @@ call an embedding provider; semantic projections use the explicit namespace-scop
 ## Next steps
 
 - Read [Core concepts](concepts.md) before modeling updates or contradictions.
+- Give a model this memory through MCP or function calling with
+  [Use EviCortex with any LLM](integrations.md).
 - Use the [API guide](api-guide.md) for extraction, dense embeddings, reranking, repair,
   and purge behavior.
 - Read [FAQ and limitations](faq.md) before using sensitive data.

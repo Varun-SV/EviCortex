@@ -242,6 +242,7 @@
         <li><b>Runtime deps</b>None beyond the standard library</li>
         <li><b>Package</b><span><code>evicortex-research</code>, imported as <code>evicortex</code></span></li>
         <li><b>Licence</b>MIT</li>
+        <li><b>Works with</b><span>Claude, ChatGPT/Codex, Gemini, Grok, Kimi, DeepSeek and any MCP or OpenAI-compatible tool caller. <a href="docs/integrations.html">Setup guide</a></span></li>
       </ul>
       <div class="term glass" data-reveal>
         <div class="term-bar">
@@ -249,6 +250,7 @@
           <div class="tabs" role="tablist" aria-label="Quickstart snippets">
             <button role="tab" id="tab-i" aria-selected="true" aria-controls="p-i">Install</button>
             <button role="tab" id="tab-p" aria-selected="false" aria-controls="p-p" tabindex="-1">Python</button>
+            <button role="tab" id="tab-l" aria-selected="false" aria-controls="p-l" tabindex="-1">Any LLM</button>
           </div>
           <button class="copy" type="button">Copy</button>
         </div>
@@ -274,6 +276,15 @@
         budget_tokens=<span class="k">300</span>,
     )
     <span class="f">print</span>(capsule.<span class="f">to_prompt</span>())</code></pre></div>
+        <div class="tabpanel" id="p-l" role="tabpanel" aria-labelledby="tab-l" hidden><pre><code><span class="c"># Claude Code, Codex, Gemini CLI, Kimi Code, Cursor: one MCP server</span>
+<span class="f">claude</span> mcp add evicortex -- evicortex mcp --database mem.db --namespace me
+<span class="f">codex</span> mcp add evicortex -- evicortex mcp --database mem.db --namespace me
+
+<span class="c"># OpenAI, Grok, DeepSeek, Kimi, Mistral, Ollama APIs: OpenAI-format tools</span>
+<span class="k">from</span> evicortex <span class="k">import</span> MemoryToolkit
+memory = MemoryToolkit.<span class="f">open</span>(<span class="s">"memory.db"</span>, namespace=<span class="s">"me"</span>)
+tools = memory.<span class="f">tools</span>(<span class="s">"openai"</span>)   <span class="c"># or "anthropic", "gemini"</span>
+result = memory.<span class="f">call_json</span>(call.function.name, call.function.arguments)</code></pre></div>
       </div>
     </div>
   </div>

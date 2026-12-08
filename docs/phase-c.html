@@ -37,7 +37,7 @@
   <div class="mfoot"><a class="btn btn-p" href="../docs/getting-started.html"><span class="lbl">Get started</span></a><a class="btn btn-g" href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener"><span class="lbl">GitHub</span></a></div>
 </nav>
 <div class="docs-shell">
-<aside class="side glass" aria-label="Documentation"><h4>Start here</h4><a href="../docs/index.html">Overview</a><a href="../docs/getting-started.html">Getting started</a><a href="../docs/concepts.html">Core concepts</a><a href="../docs/api-guide.html">API guide</a><a href="../docs/faq.html">FAQ and limitations</a><h4>Benchmarking</h4><a href="../docs/benchmarking.html">Benchmarking</a><a href="../docs/benchmark-contract.html">Benchmark contract</a><h4>Research notes</h4><a href="../docs/architecture.html">Architecture</a><a href="../docs/phase-b.html">Phase B plan</a><a href="../docs/phase-c.html" aria-current="page">Phase C evaluation</a><a href="../docs/phase-d.html">Phase D protocol</a><a href="../docs/decisions/0001-local-first-python-sqlite.html">ADR 0001: Python + SQLite</a><h4>Results</h4><a href="../docs/results/prototype-a.html">Prototype A</a><a href="../docs/results/prototype-b-diagnostic.html">Prototype B diagnostic</a><a href="../docs/results/prototype-c-semantic-smoke.html">Prototype C smoke</a><a href="../docs/results/phase-d.html">Phase D: vs other systems</a></aside>
+<aside class="side glass" aria-label="Documentation"><h4>Start here</h4><a href="../docs/index.html">Overview</a><a href="../docs/getting-started.html">Getting started</a><a href="../docs/concepts.html">Core concepts</a><a href="../docs/api-guide.html">API guide</a><a href="../docs/integrations.html">Use with any LLM</a><a href="../docs/faq.html">FAQ and limitations</a><h4>Benchmarking</h4><a href="../docs/benchmarking.html">Benchmarking</a><a href="../docs/benchmark-contract.html">Benchmark contract</a><h4>Research notes</h4><a href="../docs/architecture.html">Architecture</a><a href="../docs/phase-b.html">Phase B plan</a><a href="../docs/phase-c.html" aria-current="page">Phase C evaluation</a><a href="../docs/phase-d.html">Phase D protocol</a><a href="../docs/equal-budget-protocol.html">Equal-budget protocol</a><a href="../docs/decisions/0001-local-first-python-sqlite.html">ADR 0001: Python + SQLite</a><h4>Results</h4><a href="../docs/results/prototype-a.html">Prototype A</a><a href="../docs/results/prototype-b-diagnostic.html">Prototype B diagnostic</a><a href="../docs/results/prototype-c-semantic-smoke.html">Prototype C smoke</a><a href="../docs/results/phase-d.html">Phase D: vs other systems</a><a href="../docs/results/longmemeval-s-excerpts.html">LongMemEval-S excerpt diagnostic</a></aside>
 <div class="side-scrim" aria-hidden="true"></div>
 <main id="main" class="article glass">
   <button class="menu-btn side-btn" type="button">☰ All docs</button>
@@ -104,7 +104,8 @@ when <code>auto_map</code> points at another repository.</p>
 <li>Batch semantic ingestion; the current per-turn path is correct but inefficient for the full
   500-question corpus on CPU.</li>
 <li>Add a pinned cross-encoder adapter and compare no-reranker/top-16 reranker conditions.</li>
-<li>Add a shared reader and exact reader-tokenizer accounting. Retrieval recall is not answer
+<li>Run the shared-reader answer comparison. The runner, controls and frozen-split rules are
+  in the <a href="equal-budget-protocol.html">equal-budget protocol</a>; retrieval recall is not answer
   correctness.</li>
 <li>Add no-memory, full-history, oracle-evidence, dense-only, and official strong-retriever controls.</li>
 <li>Calibrate unsupported-query refusal on a development split. Current score thresholds are not
@@ -125,7 +126,7 @@ reader-free benchmark path execute end to end on the named fixture and configura
       <a class="brand" href="../index.html"><span class="mk" aria-hidden="true"><i></i><i></i><i></i></span>EviCortex</a>
       <p>Evidence-preserving, temporal memory infrastructure for long-lived AI systems. Pre-alpha research software by Varun S V. MIT licence.</p>
     </div>
-    <ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/concepts.html">Core concepts</a></li><li><a href="../docs/api-guide.html">API guide</a></li></ul>
+    <ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/concepts.html">Core concepts</a></li><li><a href="../docs/api-guide.html">API guide</a></li><li><a href="../docs/integrations.html">Use with any LLM</a></li></ul>
     <ul><li><a href="../docs/architecture.html">Architecture</a></li><li><a href="../docs/benchmarking.html">Benchmarking</a></li><li><a href="https://github.com/Varun-SV/EviCortex" target="_blank" rel="noopener">Source on GitHub</a></li></ul>
     <div class="big" aria-hidden="true">EviCortex</div>
   </div>

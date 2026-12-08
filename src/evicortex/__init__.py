@@ -42,6 +42,7 @@ from .semantic import (
     claim_embedding_input,
     memory_embedding_input,
 )
+from .tools import MemoryToolkit
 
 __all__ = [
     "CapsuleDiagnostic",
@@ -64,6 +65,7 @@ __all__ = [
     "HashingEmbedder",
     "MemoryCapsule",
     "MemoryRecord",
+    "MemoryToolkit",
     "EviCortex",
     "RerankCandidate",
     "Reranker",
