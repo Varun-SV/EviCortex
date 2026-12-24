@@ -107,6 +107,30 @@ _MAX_CANDIDATES = 768
 _SCHEMA_VERSION = 5
 _TERM_SEPARATOR = "\x1f"
 
+# Claims as the ledger knew them at one recording time. This mirrors
+# _expected_claim_projections but ignores successors (and predecessors) recorded later.
+# It is a query source, not a filter on results, so late records cannot use up candidate
+# limits. redacted_valid_to always applies: a purge keeps that boundary without the time
+# its evidence was recorded, and hiding it could revive a claim known to be stale.
+# Stored timestamps share one fixed-width UTC format, so '~' sorts after all of them.
+_KNOWN_CLAIMS_SQL = """(
+    SELECT k.rowid AS rowid, k.id, k.namespace, k.memory_id,
+           k.subject, k.predicate, k.value, k.valid_from,
+           NULLIF(MIN(IFNULL(k.declared_valid_to, '~'),
+                      IFNULL(k.redacted_valid_to, '~'),
+                      IFNULL(child.valid_from, '~')), '~') AS valid_to,
+           k.recorded_at, k.confidence, k.authority, parent.id AS supersedes,
+           CASE WHEN child.id IS NULL THEN 'active' ELSE 'superseded' END AS status
+    FROM claims AS k
+    LEFT JOIN claims AS child
+      ON child.supersedes = k.id AND child.namespace = k.namespace
+     AND child.recorded_at <= ?
+    LEFT JOIN claims AS parent
+      ON parent.id = k.supersedes AND parent.namespace = k.namespace
+     AND parent.recorded_at <= ?
+    WHERE k.recorded_at <= ?
+)"""
+
 _EXTERNAL_FTS_SCHEMA_SQL = """
 CREATE VIRTUAL TABLE memory_fts USING fts5(
     content,
@@ -607,12 +631,19 @@ class SQLiteMemoryStore:
                     raise IntegrityViolationError("newly inserted memory disappeared")
                 return record
 
-    def get_memory(self, namespace: str, id: str) -> MemoryRecord | None:
+    def get_memory(
+        self,
+        namespace: str,
+        id: str,
+        *,
+        known_at: TimestampInput = None,
+    ) -> MemoryRecord | None:
         ns = _required_label(namespace, "namespace")
         memory_id = _required_label(id, "id")
+        normalized_known_at = _normalize_timestamp(known_at)
         with self._lock:
             self._ensure_open()
-            return self._get_memory_unlocked(ns, memory_id)
+            return self._get_memory_unlocked(ns, memory_id, normalized_known_at)
 
     def get_claim(self, namespace: str, id: str) -> ClaimRecord | None:
         """Return one claim only when it belongs to the requested namespace."""
@@ -937,6 +968,7 @@ class SQLiteMemoryStore:
         *,
         scan_cap: int = 1024,
         as_of: TimestampInput = None,
+        known_at: TimestampInput = None,
     ) -> SemanticMemorySearchResult:
         """Rank a bounded, SQL-scoped memory projection scan by exact cosine."""
 
@@ -944,6 +976,8 @@ class SQLiteMemoryStore:
         size = _positive_limit(limit)
         cap = _positive_scan_cap(scan_cap)
         normalized_as_of = _normalize_timestamp(as_of)
+        normalized_known_at = _normalize_timestamp(known_at)
+        known_filter, known_params = _known_memories_filter(normalized_known_at)
         checked_profile = _checked_embedding_profile(profile)
         query = _float32_query_vector(query_vector, checked_profile)
         query_is_zero = all(value == 0.0 for value in query)
@@ -952,30 +986,30 @@ class SQLiteMemoryStore:
             self._require_persisted_profile_unlocked(checked_profile)
             if normalized_as_of is None:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT m.*, e.input_sha256 AS _embedding_input_sha256,
                            e.vector AS _embedding_vector
                     FROM memory_embeddings AS e
                     JOIN memories AS m
                       ON m.id = e.memory_id AND m.namespace = e.namespace
-                    WHERE e.namespace = ? AND e.profile_sha256 = ?
+                    WHERE e.namespace = ? AND e.profile_sha256 = ? {known_filter}
                     ORDER BY m.source, m.occurred_at, m.recorded_at,
                              m.content_hash, m.kind, m.idempotency_key,
                              e.memory_id
                     LIMIT ?
                     """,
-                    (ns, checked_profile.profile_sha256, cap + 1),
+                    (ns, checked_profile.profile_sha256, *known_params, cap + 1),
                 ).fetchall()
                 temporal_reason = "all-time"
             else:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT m.*, e.input_sha256 AS _embedding_input_sha256,
                            e.vector AS _embedding_vector
                     FROM memory_embeddings AS e
                     JOIN memories AS m
                       ON m.id = e.memory_id AND m.namespace = e.namespace
-                    WHERE e.namespace = ? AND e.profile_sha256 = ?
+                    WHERE e.namespace = ? AND e.profile_sha256 = ? {known_filter}
                       AND m.occurred_at <= ?
                     ORDER BY m.source, m.occurred_at, m.recorded_at,
                              m.content_hash, m.kind, m.idempotency_key,
@@ -985,11 +1019,13 @@ class SQLiteMemoryStore:
                     (
                         ns,
                         checked_profile.profile_sha256,
+                        *known_params,
                         normalized_as_of,
                         cap + 1,
                     ),
                 ).fetchall()
                 temporal_reason = f"as-of={normalized_as_of}"
+            temporal_reason += _known_at_reason(normalized_known_at)
             truncated = len(rows) > cap
             scanned_rows = rows[:cap]
             scored: list[tuple[sqlite3.Row, float]] = []
@@ -1014,7 +1050,7 @@ class SQLiteMemoryStore:
             records = {
                 record.id: record
                 for record in self._memory_records_from_rows(
-                    [row for row, _score in selected]
+                    [row for row, _score in selected], normalized_known_at
                 )
             }
             hits = tuple(
@@ -1048,6 +1084,7 @@ class SQLiteMemoryStore:
         limit: int = 10,
         *,
         scan_cap: int = 1024,
+        known_at: TimestampInput = None,
     ) -> SemanticClaimSearchResult:
         """Rank a bounded, temporally filtered claim scan by exact cosine."""
 
@@ -1055,6 +1092,8 @@ class SQLiteMemoryStore:
         size = _positive_limit(limit)
         cap = _positive_scan_cap(scan_cap)
         normalized_as_of = _normalize_timestamp(as_of)
+        normalized_known_at = _normalize_timestamp(known_at)
+        claims, known_params = _claims_source(normalized_known_at)
         checked_profile = _checked_embedding_profile(profile)
         query = _float32_query_vector(query_vector, checked_profile)
         query_is_zero = all(value == 0.0 for value in query)
@@ -1064,11 +1103,11 @@ class SQLiteMemoryStore:
             if normalized_as_of is None:
                 cutoff = _utc_now()
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT c.*, e.input_sha256 AS _embedding_input_sha256,
                            e.vector AS _embedding_vector
                     FROM claim_embeddings AS e
-                    JOIN claims AS c
+                    JOIN {claims} AS c
                       ON c.id = e.claim_id AND c.namespace = e.namespace
                     WHERE e.namespace = ? AND e.profile_sha256 = ?
                       AND c.valid_from <= ?
@@ -1079,6 +1118,7 @@ class SQLiteMemoryStore:
                     LIMIT ?
                     """,
                     (
+                        *known_params,
                         ns,
                         checked_profile.profile_sha256,
                         cutoff,
@@ -1089,11 +1129,11 @@ class SQLiteMemoryStore:
                 temporal_reason = "current"
             else:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT c.*, e.input_sha256 AS _embedding_input_sha256,
                            e.vector AS _embedding_vector
                     FROM claim_embeddings AS e
-                    JOIN claims AS c
+                    JOIN {claims} AS c
                       ON c.id = e.claim_id AND c.namespace = e.namespace
                     WHERE e.namespace = ? AND e.profile_sha256 = ?
                       AND c.valid_from <= ?
@@ -1104,6 +1144,7 @@ class SQLiteMemoryStore:
                     LIMIT ?
                     """,
                     (
+                        *known_params,
                         ns,
                         checked_profile.profile_sha256,
                         normalized_as_of,
@@ -1112,6 +1153,7 @@ class SQLiteMemoryStore:
                     ),
                 ).fetchall()
                 temporal_reason = f"as-of={normalized_as_of}"
+            temporal_reason += _known_at_reason(normalized_known_at)
             truncated = len(rows) > cap
             scanned_rows = rows[:cap]
             scored: list[tuple[ClaimRecord, float]] = []
@@ -1159,12 +1201,15 @@ class SQLiteMemoryStore:
         limit: int = 10,
         *,
         as_of: TimestampInput = None,
+        known_at: TimestampInput = None,
     ) -> list[MemoryHit]:
         ns = _required_label(namespace, "namespace")
         query_terms, excluded_terms, fts_query = _prepare_fts_query(query)
         size = _positive_limit(limit)
         candidate_pool = _candidate_pool_size(size)
         normalized_as_of = _normalize_timestamp(as_of)
+        normalized_known_at = _normalize_timestamp(known_at)
+        known_filter, known_params = _known_memories_filter(normalized_known_at)
         if not query_terms:
             return []
         positive_blob = _encode_terms(query_terms)
@@ -1173,31 +1218,38 @@ class SQLiteMemoryStore:
             self._ensure_open()
             if normalized_as_of is None:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT m.*, evicortex_local_rank(
                         m.content || ' ' || m.kind || ' ' || m.source, ?, ?
                     ) AS _local_rank
                     FROM memory_fts AS f
                     JOIN memories AS m ON m.rowid = f.rowid
-                    WHERE m.namespace = ?
+                    WHERE m.namespace = ? {known_filter}
                       AND memory_fts MATCH ?
                     ORDER BY _local_rank DESC, m.occurred_at DESC,
                              m.source, m.content_hash, m.kind, m.recorded_at,
                              m.id
                     LIMIT ?
                     """,
-                    (positive_blob, excluded_blob, ns, fts_query, candidate_pool),
+                    (
+                        positive_blob,
+                        excluded_blob,
+                        ns,
+                        *known_params,
+                        fts_query,
+                        candidate_pool,
+                    ),
                 ).fetchall()
                 temporal_reason = "all-time"
             else:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT m.*, evicortex_local_rank(
                         m.content || ' ' || m.kind || ' ' || m.source, ?, ?
                     ) AS _local_rank
                     FROM memory_fts AS f
                     JOIN memories AS m ON m.rowid = f.rowid
-                    WHERE m.namespace = ?
+                    WHERE m.namespace = ? {known_filter}
                       AND m.occurred_at <= ? AND memory_fts MATCH ?
                     ORDER BY _local_rank DESC, m.occurred_at DESC,
                              m.source, m.content_hash, m.kind, m.recorded_at,
@@ -1208,12 +1260,14 @@ class SQLiteMemoryStore:
                         positive_blob,
                         excluded_blob,
                         ns,
+                        *known_params,
                         normalized_as_of,
                         fts_query,
                         candidate_pool,
                     ),
                 ).fetchall()
                 temporal_reason = f"as-of={normalized_as_of}"
+            temporal_reason += _known_at_reason(normalized_known_at)
             scored: list[tuple[sqlite3.Row, tuple[int, float, int, str]]] = []
             for row in rows:
                 document_terms = _tokenize(
@@ -1234,7 +1288,7 @@ class SQLiteMemoryStore:
             records = {
                 record.id: record
                 for record in self._memory_records_from_rows(
-                    [row for row, _score in selected]
+                    [row for row, _score in selected], normalized_known_at
                 )
             }
             return [
@@ -1257,12 +1311,16 @@ class SQLiteMemoryStore:
         query: str,
         as_of: TimestampInput = None,
         limit: int = 10,
+        *,
+        known_at: TimestampInput = None,
     ) -> list[ClaimHit]:
         ns = _required_label(namespace, "namespace")
         query_terms, excluded_terms, fts_query = _prepare_fts_query(query)
         size = _positive_limit(limit)
         candidate_pool = _candidate_pool_size(size)
         normalized_as_of = _normalize_timestamp(as_of)
+        normalized_known_at = _normalize_timestamp(known_at)
+        claims, known_params = _claims_source(normalized_known_at)
         if not query_terms:
             return []
         positive_blob = _encode_terms(query_terms)
@@ -1272,13 +1330,13 @@ class SQLiteMemoryStore:
             if normalized_as_of is None:
                 current_time = _utc_now()
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT c.*, evicortex_local_rank(
                         c.subject || ' ' || c.predicate || ' ' ||
                         c.value || ' ' || c.authority, ?, ?
                     ) AS _local_rank
                     FROM claim_fts AS f
-                    JOIN claims AS c ON c.rowid = f.rowid
+                    JOIN {claims} AS c ON c.rowid = f.rowid
                     WHERE c.namespace = ?
                       AND c.valid_from <= ?
                       AND (c.valid_to IS NULL OR c.valid_to > ?)
@@ -1291,6 +1349,7 @@ class SQLiteMemoryStore:
                     (
                         positive_blob,
                         excluded_blob,
+                        *known_params,
                         ns,
                         current_time,
                         current_time,
@@ -1304,13 +1363,13 @@ class SQLiteMemoryStore:
                 temporal_reason = "current"
             else:
                 rows = self._connection.execute(
-                    """
+                    f"""
                     SELECT c.*, evicortex_local_rank(
                         c.subject || ' ' || c.predicate || ' ' ||
                         c.value || ' ' || c.authority, ?, ?
                     ) AS _local_rank
                     FROM claim_fts AS f
-                    JOIN claims AS c ON c.rowid = f.rowid
+                    JOIN {claims} AS c ON c.rowid = f.rowid
                     WHERE c.namespace = ?
                       AND c.valid_from <= ?
                       AND (c.valid_to IS NULL OR c.valid_to > ?)
@@ -1323,6 +1382,7 @@ class SQLiteMemoryStore:
                     (
                         positive_blob,
                         excluded_blob,
+                        *known_params,
                         ns,
                         normalized_as_of,
                         normalized_as_of,
@@ -1331,6 +1391,7 @@ class SQLiteMemoryStore:
                     ),
                 ).fetchall()
                 temporal_reason = f"as-of={normalized_as_of}"
+            temporal_reason += _known_at_reason(normalized_known_at)
             scored: list[
                 tuple[ClaimRecord, tuple[int, float, int, float, str]]
             ] = []
@@ -1378,10 +1439,13 @@ class SQLiteMemoryStore:
         limit: int = 10,
         *,
         as_of: TimestampInput = None,
+        known_at: TimestampInput = None,
     ) -> list[ClaimHit]:
         ns = _required_label(namespace, "namespace")
         size = _positive_limit(limit)
         normalized_as_of = _normalize_timestamp(as_of)
+        normalized_known_at = _normalize_timestamp(known_at)
+        claims, known_params = _claims_source(normalized_known_at)
         if isinstance(seed_terms, str):
             raw_seeds: Sequence[str] = (seed_terms,)
         else:
@@ -1404,8 +1468,9 @@ class SQLiteMemoryStore:
                 cutoff = normalized_as_of
                 status_clause = ""
                 temporal_reason = f"as-of={normalized_as_of}"
+            temporal_reason += _known_at_reason(normalized_known_at)
             sql = f"""
-                SELECT * FROM claims
+                SELECT * FROM {claims}
                 WHERE namespace = ? {status_clause}
                   AND valid_from <= ? AND (valid_to IS NULL OR valid_to > ?)
                   AND (subject IN ({placeholders}) OR value IN ({placeholders}))
@@ -1414,6 +1479,7 @@ class SQLiteMemoryStore:
                 LIMIT ?
             """
             params: tuple[object, ...] = (
+                *known_params,
                 ns,
                 cutoff,
                 cutoff,
@@ -1449,6 +1515,7 @@ class SQLiteMemoryStore:
             " ".join(normalized),
             as_of=normalized_as_of,
             limit=max(size * 8, 64),
+            known_at=normalized_known_at,
         )
         seed_set = set(normalized)
         scored: list[tuple[ClaimHit, int]] = []
@@ -1474,6 +1541,7 @@ class SQLiteMemoryStore:
                         if normalized_as_of is not None
                         else "current"
                     )
+                    + _known_at_reason(normalized_known_at)
                 ),
             )
             for position, (hit, overlap) in enumerate(scored[:size], start=1)
@@ -2500,24 +2568,29 @@ class SQLiteMemoryStore:
         else:
             self._connection.commit()
 
-    def _get_memory_unlocked(self, namespace: str, memory_id: str) -> MemoryRecord | None:
-        row = self._connection.execute(
-            "SELECT * FROM memories WHERE namespace = ? AND id = ?",
-            (namespace, memory_id),
-        ).fetchone()
-        return None if row is None else self._memory_from_row(row)
+    def _get_memory_unlocked(
+        self, namespace: str, memory_id: str, known_at: str | None = None
+    ) -> MemoryRecord | None:
+        known_filter, known_params = _known_memories_filter(known_at)
+        rows = self._connection.execute(
+            f"SELECT * FROM memories AS m WHERE namespace = ? AND id = ? {known_filter}",
+            (namespace, memory_id, *known_params),
+        ).fetchall()
+        records = self._memory_records_from_rows(rows, known_at)
+        return records[0] if records else None
 
     def _memory_records_from_rows(
-        self, rows: Sequence[sqlite3.Row]
+        self, rows: Sequence[sqlite3.Row], known_at: str | None = None
     ) -> list[MemoryRecord]:
         if not rows:
             return []
         memory_ids = tuple(row["id"] for row in rows)
         placeholders = ", ".join("?" for _ in memory_ids)
+        claims, known_params = _claims_source(known_at)
         claim_rows = self._connection.execute(
-            f"SELECT * FROM claims WHERE namespace = ? "
+            f"SELECT * FROM {claims} WHERE namespace = ? "
             f"AND memory_id IN ({placeholders}) ORDER BY recorded_at, id",
-            (rows[0]["namespace"], *memory_ids),
+            (*known_params, rows[0]["namespace"], *memory_ids),
         ).fetchall()
         claims_by_memory: dict[str, list[sqlite3.Row]] = {}
         for claim_row in claim_rows:
@@ -2530,14 +2603,8 @@ class SQLiteMemoryStore:
     def _memory_from_row(
         self,
         row: sqlite3.Row,
-        claim_rows: Sequence[sqlite3.Row] | None = None,
+        claim_rows: Sequence[sqlite3.Row],
     ) -> MemoryRecord:
-        if claim_rows is None:
-            claim_rows = self._connection.execute(
-                "SELECT * FROM claims WHERE namespace = ? AND memory_id = ? "
-                "ORDER BY recorded_at, id",
-                (row["namespace"], row["id"]),
-            ).fetchall()
         try:
             metadata = json.loads(row["metadata_json"])
         except (TypeError, json.JSONDecodeError) as exc:
@@ -2984,6 +3051,22 @@ def _float32_query_vector(
         normalized=profile.normalized,
         allow_zero=True,
     )
+
+
+def _claims_source(known_at: str | None) -> tuple[str, tuple[object, ...]]:
+    """Return a FROM source for claims, and the parameters it needs."""
+
+    if known_at is None:
+        return "claims", ()
+    return _KNOWN_CLAIMS_SQL, (known_at, known_at, known_at)
+
+
+def _known_memories_filter(known_at: str | None) -> tuple[str, tuple[object, ...]]:
+    return ("", ()) if known_at is None else ("AND m.recorded_at <= ?", (known_at,))
+
+
+def _known_at_reason(known_at: str | None) -> str:
+    return "" if known_at is None else f";known-at={known_at}"
 
 
 def _digest_matches(expected: object, actual: object) -> bool:

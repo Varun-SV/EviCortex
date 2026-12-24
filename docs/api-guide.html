@@ -169,13 +169,17 @@ to supersede. EviCortex never guesses that mapping.</p>
     <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">budget_tokens</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">512</span><span class="p">,</span>
     <span class="n">as_of</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">known_at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MemoryCapsule</span>
 </code></pre></div>
 
 <p><code>budget_tokens</code> is a hard limit under the built-in UTF-8-bytes/3 estimator. <code>limit</code> bounds
 the returned candidate count; it does not override the budget. <code>as_of</code> selects valid-time
-state and is not a transaction-time <code>known_at</code> filter.</p>
+state and defaults to now. <code>known_at</code> ignores everything recorded after that time, including its
+effect on earlier claims, and defaults to the whole ledger. A record made at exactly <code>known_at</code>
+is included. The capsule states <code>known_at</code> when it is set, and that counts toward the budget. See
+<a href="concepts.html#time-and-revisions">Time and revisions</a> for when to use each.</p>
 <p>Important <code>MemoryCapsule</code> members are:</p>
 <table>
 <thead>
@@ -230,11 +234,17 @@ the excerpt uses the beginning of the episode. Use the linked evidence ID with <
 inspect the complete text. A retrieved evidence ID is not a guarantee that its excerpt contains
 the answer.</p>
 <p>Retrieve an exact supporting record with:</p>
-<div class="codehilite codewrap"><pre><span></span><code><span class="n">memory</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">namespace</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">memory_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MemoryRecord</span>
+<div class="codehilite codewrap"><pre><span></span><code><span class="n">memory</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">namespace</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">memory_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">known_at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MemoryRecord</span>
 </code></pre></div>
 
-<p>Missing IDs and namespace mismatches both raise <code>KeyError</code>; the API does not reveal whether
-another namespace owns the supplied ID.</p>
+<p>Pass the <code>known_at</code> used for recall to keep the same view. Missing IDs, namespace mismatches and
+evidence recorded after <code>known_at</code> all raise the same <code>KeyError</code>; the API does not reveal whether
+the supplied ID exists elsewhere or later.</p>
 <h2 id="semantic-projection-lifecycle">Semantic projection lifecycle<a class="hl" href="#semantic-projection-lifecycle" aria-label="Link to this section">#</a></h2>
 <p>Configure any object implementing the <code>Embedder</code> protocol:</p>
 <div class="codehilite codewrap"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">evicortex</span><span class="w"> </span><span class="kn">import</span> <span class="n">EviCortex</span><span class="p">,</span> <span class="n">HashingEmbedder</span>

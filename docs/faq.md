@@ -49,11 +49,20 @@ new record and can supersede an older claim while preserving both sources. Autho
 is the deliberate exception: privacy and retention requirements take precedence over an
 append-only design.
 
-## Does `as_of` provide full bitemporal querying?
+## Does `as_of` show what the system knew at the time?
 
-No. EviCortex stores occurrence and recording time and supports valid-time claim selection
-through `as_of`. It does not yet expose a transaction-time `known_at` query asking what the
-system knew at a past ingestion time. Do not describe the current API as fully bitemporal.
+No. `as_of` selects what was true at a time, using everything recorded since. Add `known_at` to
+ignore later records. Pass the same `known_at` to `expand()`, or the expanded record will show
+status and validity as they are today.
+
+`known_at` relies on `recorded_at`, which a trusted caller can set during replay or import. It
+covers `recall` and `expand`. Statistics, integrity checks and extraction audits always describe
+the current ledger.
+
+Purging evidence also removes it from earlier views. If the purged claim had replaced another
+one, EviCortex keeps the date on which the older claim ended, but not when that was recorded. An
+earlier view therefore applies the end date too. It may show that date, or return nothing where
+memory would once have answered, but it will not return the purged evidence.
 
 ## Does EviCortex extract facts from ordinary text?
 

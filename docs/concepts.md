@@ -64,15 +64,24 @@ EviCortex records several different notions of time:
 - `occurred_at`: when the represented event happened;
 - `recorded_at`: when the evidence was ingested, or the trusted replay time supplied by
   the caller;
-- `valid_from` and `valid_to`: the interval during which a claim applies; and
-- `as_of`: the valid-time point used by a recall request.
+- `valid_from` and `valid_to`: the interval during which a claim applies;
+- `as_of`: the valid-time point used by a recall request; and
+- `known_at`: the recording-time cutoff used by a recall or expand request.
 
 When a new claim supersedes an earlier claim, EviCortex retains both evidence records,
 marks the projection of the older claim as superseded, and bounds its validity where
 appropriate. This supports both current and historical questions.
 
-`as_of` is a valid-time query. The current API does not expose a transaction-time
-`known_at` query, so EviCortex should not yet be described as fully bitemporal.
+`as_of` and `known_at` answer different questions. Suppose a correction recorded in April
+says a launch had already moved from Dublin to Oslo in January:
+
+| Request | Answer | Question |
+| --- | --- | --- |
+| `as_of` February | Oslo | Where was the launch in February, as far as we know today? |
+| `as_of` and `known_at` February | Dublin | What would memory have said in February? |
+
+`known_at` hides later records and everything they changed, including the end date they gave
+an earlier claim. The two settings are independent: `as_of` still defaults to now.
 
 Naive Python datetimes and ISO strings without a timezone are currently interpreted as UTC;
 explicit offsets or `Z` are safer at application boundaries. Persisted timestamps are

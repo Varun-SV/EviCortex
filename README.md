@@ -217,8 +217,9 @@ EviCortex loses, and the claim boundaries.
 EviCortex is now the project and Python namespace. This engineering rename is not formal
 trademark clearance; that remains a separate requirement before a commercial release.
 
-EviCortex stores both occurrence and recording time but does not yet expose a transaction-time
-`known_at` query. It should therefore not be described as fully bitemporal yet.
+`recall` and `expand` accept `as_of` (what was true then) and `known_at` (what had been recorded
+by then). Purging evidence limits what an earlier `known_at` view can recover; see the
+[FAQ](docs/faq.md#does-as_of-show-what-the-system-knew-at-the-time).
 
 ## Citing EviCortex
 

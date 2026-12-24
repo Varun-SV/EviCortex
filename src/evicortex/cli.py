@@ -134,7 +134,10 @@ def build_parser() -> argparse.ArgumentParser:
     recall.add_argument(
         "--budget-tokens", type=_positive_integer, default=DEFAULT_BUDGET_TOKENS
     )
-    recall.add_argument("--as-of", help="ISO-8601 historical cutoff")
+    recall.add_argument("--as-of", help="return what was true at this ISO-8601 time")
+    recall.add_argument(
+        "--known-at", help="ignore everything recorded after this ISO-8601 time"
+    )
     recall.add_argument("--limit", type=_positive_integer, default=20)
 
     expand = subparsers.add_parser(
@@ -142,6 +145,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_scope_options(expand)
     expand.add_argument("--memory-id", required=True, help="cited evidence ID")
+    expand.add_argument(
+        "--known-at", help="ignore everything recorded after this ISO-8601 time"
+    )
 
     check = subparsers.add_parser(
         "check", help="verify integrity and show counts for one namespace"
@@ -440,6 +446,7 @@ def _command_recall(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> 
             query=query,
             budget_tokens=args.budget_tokens,
             as_of=args.as_of,
+            known_at=args.known_at,
             limit=args.limit,
         )
     if args.json:
@@ -458,7 +465,9 @@ def _command_recall(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> 
 def _command_expand(args: argparse.Namespace, stdout: TextIO) -> int:
     database, namespace = _scope(args, database_must_exist=True)
     with EviCortex.open(database) as memory:
-        record = memory.expand(namespace=namespace, memory_id=args.memory_id)
+        record = memory.expand(
+            namespace=namespace, memory_id=args.memory_id, known_at=args.known_at
+        )
     if args.json:
         _emit_json({"command": "expand", "memory": _memory_payload(record)}, stdout)
     else:
