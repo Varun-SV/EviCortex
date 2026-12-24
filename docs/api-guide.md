@@ -163,13 +163,17 @@ memory.recall(
     query: str,
     budget_tokens: int = 512,
     as_of: datetime | str | None = None,
+    known_at: datetime | str | None = None,
     limit: int = 20,
 ) -> MemoryCapsule
 ```
 
 `budget_tokens` is a hard limit under the built-in UTF-8-bytes/3 estimator. `limit` bounds
 the returned candidate count; it does not override the budget. `as_of` selects valid-time
-state and is not a transaction-time `known_at` filter.
+state and defaults to now. `known_at` ignores everything recorded after that time, including its
+effect on earlier claims, and defaults to the whole ledger. A record made at exactly `known_at`
+is included. The capsule states `known_at` when it is set, and that counts toward the budget. See
+[Time and revisions](concepts.md#time-and-revisions) for when to use each.
 
 Important `MemoryCapsule` members are:
 
@@ -195,11 +199,17 @@ the answer.
 Retrieve an exact supporting record with:
 
 ```python
-memory.expand(*, namespace: str, memory_id: str) -> MemoryRecord
+memory.expand(
+    *,
+    namespace: str,
+    memory_id: str,
+    known_at: datetime | str | None = None,
+) -> MemoryRecord
 ```
 
-Missing IDs and namespace mismatches both raise `KeyError`; the API does not reveal whether
-another namespace owns the supplied ID.
+Pass the `known_at` used for recall to keep the same view. Missing IDs, namespace mismatches and
+evidence recorded after `known_at` all raise the same `KeyError`; the API does not reveal whether
+the supplied ID exists elsewhere or later.
 
 ## Semantic projection lifecycle
 

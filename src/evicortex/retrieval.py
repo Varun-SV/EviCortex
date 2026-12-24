@@ -236,6 +236,7 @@ class MemoryCapsule:
     omitted_count: int = 0
     trace: tuple[RetrievalTrace, ...] = ()
     diagnostics: tuple[CapsuleDiagnostic, ...] = ()
+    known_at: str | None = None
 
     @property
     def evidence_ids(self) -> tuple[str, ...]:
@@ -256,6 +257,8 @@ class MemoryCapsule:
         payload: dict[str, Any] = {"v": "ec1"}
         if self.as_of is not None:
             payload["as_of"] = self.as_of
+        if self.known_at is not None:
+            payload["known_at"] = self.known_at
         if self.facts:
             payload["facts"] = [fact.prompt_dict() for fact in self.facts]
         if self.episodes:
@@ -855,6 +858,10 @@ def _call_with_supported_keywords(method: Any, **kwargs: Any) -> Any:
     if accepts_kwargs:
         return method(**kwargs)
     supported = {name: value for name, value in kwargs.items() if name in signature.parameters}
+    if kwargs.get("known_at") is not None and "known_at" not in supported:
+        # Dropping this one would silently return evidence recorded after the cutoff.
+        name = getattr(method, "__name__", "store method")
+        raise TypeError(f"{name} does not support known_at")
     return method(**supported)
 
 
@@ -961,6 +968,7 @@ class DeterministicRetriever:
         query: str,
         budget_tokens: int,
         as_of: str | datetime | None = None,
+        known_at: str | datetime | None = None,
         limit: int = 20,
     ) -> MemoryCapsule:
         budget = validate_budget(budget_tokens)
@@ -975,6 +983,7 @@ class DeterministicRetriever:
         normalized_query = query.strip()
         as_of_dt = _parse_datetime(as_of)
         as_of_iso = _as_iso(as_of_dt)
+        known_at_iso = _as_iso(_parse_datetime(known_at))
         search_query = _historical_search_query(
             normalized_query,
             as_of,
@@ -994,6 +1003,7 @@ class DeterministicRetriever:
                     namespace=normalized_namespace,
                     query=search_query,
                     as_of=as_of,
+                    known_at=known_at_iso,
                     limit=fetch_limit,
                 )
                 or ()
@@ -1010,6 +1020,7 @@ class DeterministicRetriever:
                         namespace=normalized_namespace,
                         query=search_query,
                         as_of=as_of,
+                        known_at=known_at_iso,
                         limit=fetch_limit,
                     )
                     or ()
@@ -1032,6 +1043,7 @@ class DeterministicRetriever:
             query=normalized_query,
             as_of=as_of,
             as_of_dt=as_of_dt,
+            known_at=known_at_iso,
             current_time=current_time,
             limit=fetch_limit,
             positive_terms=positive_terms,
@@ -1154,6 +1166,7 @@ class DeterministicRetriever:
             graph_seeds,
             self._semantic_scan_cap if excluded_terms else fetch_limit,
             as_of=as_of,
+            known_at=known_at_iso,
         )
         graph_hits = tuple(
             hit
@@ -1209,6 +1222,7 @@ class DeterministicRetriever:
             query=normalized_query,
             budget_tokens=budget,
             as_of=as_of_iso,
+            known_at=known_at_iso,
             candidates=ordered,
             additional_omitted=max(0, len(ranked) - len(ordered)),
         )
@@ -1289,6 +1303,7 @@ class DeterministicRetriever:
         query: str,
         as_of: str | datetime | None,
         as_of_dt: datetime | None,
+        known_at: str | None,
         current_time: datetime,
         limit: int,
         positive_terms: frozenset[str],
@@ -1352,6 +1367,7 @@ class DeterministicRetriever:
                 limit=semantic_limit,
                 scan_cap=self._semantic_scan_cap,
                 as_of=as_of,
+                known_at=known_at,
             )
             claim_result = _call_with_supported_keywords(
                 self._store.semantic_search_claims,
@@ -1359,6 +1375,7 @@ class DeterministicRetriever:
                 query_vector=query_vector,
                 profile=profile,
                 as_of=as_of,
+                known_at=known_at,
                 limit=semantic_limit,
                 scan_cap=self._semantic_scan_cap,
             )
@@ -1662,6 +1679,7 @@ class DeterministicRetriever:
         limit: int,
         *,
         as_of: str | datetime | None,
+        known_at: str | None,
     ) -> tuple[Any, ...]:
         if not seed_terms or not hasattr(self._store, "graph_neighbors"):
             return ()
@@ -1674,6 +1692,7 @@ class DeterministicRetriever:
                 seed_terms=tuple(seed_terms),
                 limit=limit,
                 as_of=as_of,
+                known_at=known_at,
             )
             return tuple(result or ())
         if "memory_ids" in parameters or "seed_ids" in parameters:
@@ -1684,6 +1703,7 @@ class DeterministicRetriever:
                 seed_ids=tuple(seed_terms),
                 limit=limit,
                 as_of=as_of,
+                known_at=known_at,
             )
             return tuple(result or ())
 
@@ -1695,6 +1715,7 @@ class DeterministicRetriever:
                 memory_id=memory_id,
                 limit=limit,
                 as_of=as_of,
+                known_at=known_at,
             )
             combined.extend(result or ())
         return tuple(combined[:limit])
@@ -1742,6 +1763,7 @@ class DeterministicRetriever:
         query: str,
         budget_tokens: int,
         as_of: str | None,
+        known_at: str | None,
         candidates: Sequence[_Candidate],
         additional_omitted: int = 0,
     ) -> MemoryCapsule:
@@ -1752,6 +1774,7 @@ class DeterministicRetriever:
             budget_tokens=budget_tokens,
             as_of=as_of,
             omitted_count=total,
+            known_at=known_at,
         )
         minimum = empty.estimated_tokens
         if minimum > budget_tokens:
@@ -1782,6 +1805,7 @@ class DeterministicRetriever:
                     query,
                     budget_tokens,
                     as_of,
+                    known_at,
                     proposed_facts,
                     retained_episodes,
                     total,
@@ -1818,6 +1842,7 @@ class DeterministicRetriever:
                 query,
                 budget_tokens,
                 as_of,
+                known_at,
                 selected_facts,
                 selected_episodes,
                 episode,
@@ -1836,6 +1861,7 @@ class DeterministicRetriever:
             query,
             budget_tokens,
             as_of,
+            known_at,
             selected_facts,
             selected_episodes,
             total,
@@ -1867,6 +1893,7 @@ class DeterministicRetriever:
         query: str,
         budget_tokens: int,
         as_of: str | None,
+        known_at: str | None,
         facts: Sequence[CapsuleFact],
         episodes: Sequence[CapsuleEpisode],
         total_candidates: int,
@@ -1881,6 +1908,7 @@ class DeterministicRetriever:
             episodes=tuple(episodes),
             conflicts=_find_conflicts(facts),
             omitted_count=max(0, total_candidates - selected_count),
+            known_at=known_at,
         )
 
     def _fit_episode(
@@ -1889,6 +1917,7 @@ class DeterministicRetriever:
         query: str,
         budget_tokens: int,
         as_of: str | None,
+        known_at: str | None,
         facts: Sequence[CapsuleFact],
         episodes: Sequence[CapsuleEpisode],
         episode: CapsuleEpisode,
@@ -1902,6 +1931,7 @@ class DeterministicRetriever:
             query,
             budget_tokens,
             as_of,
+            known_at,
             facts,
             [*episodes, episode],
             total_candidates,
@@ -1922,6 +1952,7 @@ class DeterministicRetriever:
                 query,
                 budget_tokens,
                 as_of,
+                known_at,
                 facts,
                 [*episodes, shortened],
                 total_candidates,

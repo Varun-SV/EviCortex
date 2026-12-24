@@ -122,7 +122,7 @@ All indexes are projections:
 - **Semantic view:** atomic subject–predicate–value claims plus persistent, profile-bound
   memory/claim vectors linked to supporting evidence.
 - **Temporal view:** validity intervals, recording time, supersession, and contradictions.
-  Prototype A does not yet support transaction-time `known_at` queries.
+  `known_at` derives claim status and validity from records made by a given time.
 - **Entity/relationship view:** aliases, typed entities, relations, and evidence-backed edges.
 - **Lexical view:** FTS5 over exact evidence and normalized claim text.
 - **Associative view:** explicit links plus co-retrieval/reinforcement weights.

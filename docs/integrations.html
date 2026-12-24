@@ -114,11 +114,11 @@ Llama and other open models, and most agent harnesses.</p>
 <tbody>
 <tr>
 <td><code>memory_recall</code></td>
-<td>Search memory and get a compact, cited capsule that fits a token budget. Accepts an optional <code>as_of</code> time to see memory as it stood then.</td>
+<td>Search memory and get a compact, cited capsule that fits a token budget. Accepts an optional <code>as_of</code> time (what was true then) and <code>known_at</code> time (what had been recorded by then).</td>
 </tr>
 <tr>
 <td><code>memory_expand</code></td>
-<td>Open the exact original text behind an evidence id from a capsule.</td>
+<td>Open the exact original text behind an evidence id from a capsule. Pass the same <code>known_at</code> to keep later records hidden.</td>
 </tr>
 <tr>
 <td><code>memory_remember</code></td>

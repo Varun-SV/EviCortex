@@ -99,8 +99,16 @@ _TOOL_SPECS: Final[tuple[dict[str, Any], ...]] = (
                 "as_of": {
                     "type": "string",
                     "description": (
-                        "Optional historical cutoff: answer as memory stood at this "
-                        f"time ({_ISO_HINT})."
+                        "Optional: return what was true at this time, including "
+                        f"corrections recorded later ({_ISO_HINT})."
+                    ),
+                },
+                "known_at": {
+                    "type": "string",
+                    "description": (
+                        "Optional: ignore everything recorded after this time. To ask "
+                        "what memory would have said on a date, set as_of and known_at "
+                        f"to that date ({_ISO_HINT})."
                     ),
                 },
             },
@@ -121,6 +129,13 @@ _TOOL_SPECS: Final[tuple[dict[str, Any], ...]] = (
                 "memory_id": {
                     "type": "string",
                     "description": "An evidence id returned by memory_recall.",
+                },
+                "known_at": {
+                    "type": "string",
+                    "description": (
+                        "Pass the same known_at that memory_recall used, so later "
+                        f"records stay hidden ({_ISO_HINT})."
+                    ),
                 },
             },
             "required": ["memory_id"],
@@ -536,6 +551,7 @@ class MemoryToolkit:
             query=query,
             budget_tokens=budget,
             as_of=args.get("as_of"),
+            known_at=args.get("known_at"),
         )
         return {
             "capsule": capsule.to_prompt(),
@@ -546,7 +562,11 @@ class MemoryToolkit:
         }
 
     def _call_memory_expand(self, args: Mapping[str, Any]) -> dict[str, Any]:
-        record = self.memory.expand(namespace=self.namespace, memory_id=args["memory_id"])
+        record = self.memory.expand(
+            namespace=self.namespace,
+            memory_id=args["memory_id"],
+            known_at=args.get("known_at"),
+        )
         return {"memory": _memory_payload(record)}
 
     def _call_memory_remember(self, args: Mapping[str, Any]) -> dict[str, Any]:

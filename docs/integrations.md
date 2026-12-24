@@ -21,8 +21,8 @@ Both routes expose the same four tools:
 
 | Tool | What the model uses it for |
 | --- | --- |
-| `memory_recall` | Search memory and get a compact, cited capsule that fits a token budget. Accepts an optional `as_of` time to see memory as it stood then. |
-| `memory_expand` | Open the exact original text behind an evidence id from a capsule. |
+| `memory_recall` | Search memory and get a compact, cited capsule that fits a token budget. Accepts an optional `as_of` time (what was true then) and `known_at` time (what had been recorded by then). |
+| `memory_expand` | Open the exact original text behind an evidence id from a capsule. Pass the same `known_at` to keep later records hidden. |
 | `memory_remember` | Save new evidence, optionally with structured claims for facts that change over time. Hidden in read-only mode. |
 | `memory_stats` | Count stored evidence and claims and run the integrity check. |
 

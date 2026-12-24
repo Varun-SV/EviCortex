@@ -522,9 +522,15 @@ class EviCortex:
         query: str,
         budget_tokens: int = DEFAULT_BUDGET_TOKENS,
         as_of: datetime | str | None = None,
+        known_at: datetime | str | None = None,
         limit: int = 20,
     ) -> MemoryCapsule:
-        """Retrieve and compile a deterministic capsule under a hard token budget."""
+        """Retrieve and compile a deterministic capsule under a hard token budget.
+
+        ``as_of`` selects what was true at a time and defaults to now.  ``known_at``
+        ignores everything recorded after a time, including its effect on earlier
+        claims, and defaults to the whole ledger.  The two are independent.
+        """
 
         self._ensure_open()
         return self._retriever.recall(
@@ -532,21 +538,34 @@ class EviCortex:
             query=query,
             budget_tokens=budget_tokens,
             as_of=as_of,
+            known_at=known_at,
             limit=limit,
         )
 
-    def expand(self, *, namespace: str, memory_id: str) -> MemoryRecord:
-        """Return the exact immutable evidence record referenced by a capsule."""
+    def expand(
+        self,
+        *,
+        namespace: str,
+        memory_id: str,
+        known_at: datetime | str | None = None,
+    ) -> MemoryRecord:
+        """Return the exact immutable evidence record referenced by a capsule.
+
+        Pass the capsule's ``known_at`` to keep the same view: claim status and validity
+        then ignore later records, and evidence recorded later is reported as missing.
+        """
 
         self._ensure_open()
         if not isinstance(namespace, str) or not namespace.strip():
             raise ValueError("namespace must be a non-empty string")
         if not isinstance(memory_id, str) or not memory_id.strip():
             raise ValueError("memory_id must be a non-empty string")
-        record = self._store.get_memory(namespace.strip(), memory_id.strip())
+        record = self._store.get_memory(
+            namespace.strip(), memory_id.strip(), known_at=known_at
+        )
         if record is None or record.namespace != namespace.strip():
-            # The same error is used for a missing ID and a namespace mismatch so the
-            # facade does not disclose whether another namespace owns the evidence.
+            # The same error is used for a missing ID, a namespace mismatch and a later
+            # record so the facade does not disclose that the evidence exists.
             raise KeyError(f"memory evidence not found: {memory_id.strip()}")
         return record
 

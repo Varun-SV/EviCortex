@@ -79,7 +79,7 @@ Not yet established or production-ready:
 - natural-language claim extraction supplied by EviCortex;
 - approximate-nearest-neighbor retrieval at large scale;
 - calibrated unsupported-query refusal or reader answer accuracy;
-- full transaction-time (`known_at`) queries; or
+- transaction-time (`known_at`) views that survive a purge unchanged; or
 - superiority over a strong RAG or memory system.
 
 See [FAQ and limitations](faq.md) for the operational consequences of these boundaries.
